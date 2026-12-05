@@ -1,0 +1,1503 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens.
+ * Runtime values (theme colours, layout, wallpaper adjustments) are written to :root by
+ * src/features/appearance/applyAppearance.ts; the values here are first-run fallbacks.
+ */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Inter Variable', 'Inter',
+    system-ui, sans-serif;
+  --ease-spring: linear(0, 0.049 5%, 0.156 10%, 0.283 15%, 0.408 20%, 0.522 25%, 0.62 30%, 0.702 35%, 0.769 40%,
+      0.822 45%, 0.864 50%, 0.922 60%, 0.956 70%, 0.976 80%, 0.987 90%, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  /* Theme (rgb triplets so alpha can be applied per use) */
+  --ink: 255 255 255;
+  --glass: 30 30 36;
+  --accent: 10 132 255;
+  --danger: 255 69 58;
+  --wall-ink: 255 255 255;
+  --wall-ink-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 0 10px rgb(0 0 0 / 0.18);
+  --wall-bg: #1c1c22;
+
+  /* Material response */
+  --mat-alpha: 1;
+  --mat-blur: 1;
+  --rim-a: 0.62;
+  --rim-shade: 0;
+  --edge-a: 0.2;
+  --shadow-a: 0.18;
+  --squircle: 1;
+
+  /*
+   * Shape. Apple-style geometry: continuous (squircle) corners on surfaces, capsules for
+   * controls, and concentric nesting: an inner radius is its container's radius minus the
+   * padding between them.
+   */
+  --r-panel: 26px;
+  --pad-panel: 16px;
+  --r-group: calc(var(--r-panel) - var(--pad-panel));
+  --r-dialog: 28px;
+  --r-menu: 14px;
+  --pad-menu: 5px;
+
+  /* Layout */
+  --cols: 6;
+  --rows: 3;
+  --gap-x: 28px;
+  --gap-y: 24px;
+  --icon-size: 60px;
+  --icon-radius: 22%;
+  --plate-opacity: 0.78;
+  --label-size: 12px;
+  --label-display: block;
+  --grid-max-w: 960px;
+  --grid-justify: center;
+  --offset-y: -4vh;
+  --search-w: 560px;
+  --search-h: 48px;
+  --search-glass: 1;
+  --search-display: flex;
+
+  /* Wallpaper */
+  --wp-fit: cover;
+  --wp-pos: 50% 50%;
+  --wp-scale: 1;
+  --wp-blur: 0px;
+  --wp-filter: none;
+  --wp-dim: 0;
+
+  background: var(--wall-bg);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'kern', 'cv11';
+}
+
+/* Unlayered on purpose: Chrome injects its own body font rules into extension pages. */
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.38;
+  color: rgb(var(--ink) / 0.88);
+}
+
+:root.theme-light {
+  color-scheme: light;
+}
+
+@supports (corner-shape: squircle) {
+  :root {
+    /*
+     * Apple's continuous corners blend over 1.528 × their nominal radius; a CSS squircle
+     * curves over exactly its border-radius, so radii are scaled to match Apple's shapes.
+     */
+    --squircle: 1.528;
+  }
+  .squircle,
+  .group,
+  .field,
+  .menu-item,
+  .shape-group {
+    corner-shape: squircle;
+  }
+}
+
+/* Component styles live in a layer so Tailwind utilities can still override them. */
+/* Set per element by src/lib/liquidGlass.ts; must not leak into nested glass. */
+@property --lg-backdrop {
+  syntax: '*';
+  inherits: false;
+}
+
+/* Registered so they compute as a length and a number inside calc(). */
+@property --m-blur {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 8px;
+}
+@property --mat-blur {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@layer components {
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+button {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.9);
+  outline-offset: 2px;
+}
+
+/* ───────────────────────── Glass material ─────────────────────────
+ * Frosted by default; with Liquid Glass on, src/lib/liquidGlass.ts gives the element its own
+ * edge lens as --lg-backdrop and the .liquid look below.
+ *
+ * The edge is built in layers, as light behaves on a thick glass rim:
+ *   1. ::before, the rim: a faint continuous line so the shape always reads, a slight
+ *      iridescent hue drift around it, and bright specular arcs where light enters (top left)
+ *      and exits (bottom right);
+ *   2. ::after, the bevel: a soft band of light just inside the rim, masked to the same two
+ *      arcs, so the edge looks thick rather than outlined;
+ *   3. a faint glow all the way around the inside of the edge, where light gathers in thick
+ *      glass, and a soft glare on the lit (top-left) side of the surface;
+ *   4. on light glass, a slight shade on the lower edge, an outer hairline and the shadows.
+ * Arc lengths are in px (capped by %) so small tiles and wide panels catch the same light.
+ */
+
+.material {
+  --m-alpha: 0.16;
+  --m-blur: 8px;
+  --m-sat: 1.8;
+  /* Clear glass gathers light: small controls brighten what is behind them slightly. */
+  --m-bright: 1;
+  --glare: 0.16;
+  --m-lift: 10px;
+  --m-glow: 12px;
+  --rim-w: 1px;
+  --bevel: 10px;
+  --arc: min(90px, 46%);
+  --arc-core: min(26px, 16%);
+  position: relative;
+  isolation: isolate;
+  background-color: rgb(var(--glass) / calc(var(--m-alpha) * var(--mat-alpha)));
+  background-image:
+    radial-gradient(min(160px, 90%) min(110px, 120%) at 0 0, rgb(255 255 255 / calc(var(--rim-a) * var(--glare))), transparent),
+    radial-gradient(130% 70% at 28% 0%, rgb(255 255 255 / calc(var(--rim-a) * 0.07)), transparent 62%);
+  backdrop-filter: var(--lg-backdrop, blur(calc(var(--m-blur) * var(--mat-blur))) saturate(var(--m-sat)) brightness(var(--m-bright)));
+  box-shadow:
+    inset 0 0 var(--m-glow) rgb(255 255 255 / calc(var(--rim-a) * 0.2)),
+    inset 0 -1px 1px rgb(0 0 0 / var(--rim-shade)),
+    0 0 0 0.5px rgb(0 0 0 / var(--edge-a)),
+    0 calc(var(--m-lift) * 0.2) calc(var(--m-lift) * 0.5) rgb(0 0 0 / calc(var(--shadow-a) * 0.45)),
+    0 var(--m-lift) calc(var(--m-lift) * 3) rgb(0 0 0 / var(--shadow-a));
+  transition: box-shadow 300ms var(--ease-out-quint);
+}
+
+/*
+ * Liquid Glass, as srdavo/liquid-glass draws it: a 40% veil (more on panels that set a
+ * heavier one), a 1px light rim on the top-left and bottom-right inner edges (half as bright
+ * as the original's) and the lightest shadow. The lens itself does the rest, so the layered
+ * rim above is left out.
+ */
+.material.liquid {
+  background-color: rgb(var(--glass) / calc(max(0.4, var(--m-alpha)) * var(--mat-alpha)));
+  background-image: none;
+  box-shadow:
+    inset 1px 1px 1px rgb(255 255 255 / 0.3),
+    inset -1px -1px 1px rgb(255 255 255 / 0.3),
+    0 0 16px rgb(0 0 0 / 0.04);
+}
+.material.liquid::before,
+.material.liquid::after {
+  display: none;
+}
+/* Pressed, the glass gives a little (the lens deepens too: see useLiquidGlass's press). */
+.tile-link:active .material.liquid {
+  scale: 0.98;
+}
+
+.material::before,
+.material::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+}
+
+.material::before {
+  padding: var(--rim-w);
+  background:
+    linear-gradient(
+      135deg,
+      rgb(255 250 238 / calc(var(--rim-a) * 0.9)) 0,
+      rgb(255 255 255 / calc(var(--rim-a) * 0.5)) var(--arc-core),
+      rgb(255 255 255 / 0) var(--arc),
+      rgb(255 255 255 / 0) calc(100% - var(--arc)),
+      rgb(244 238 255 / calc(var(--rim-a) * 0.36)) calc(100% - var(--arc-core)),
+      rgb(232 240 255 / calc(var(--rim-a) * 0.75)) 100%
+    ),
+    conic-gradient(
+      from 210deg,
+      rgb(255 190 225 / calc(var(--rim-a) * 0.12)),
+      rgb(255 230 170 / calc(var(--rim-a) * 0.12)),
+      rgb(170 245 255 / calc(var(--rim-a) * 0.12)),
+      rgb(200 185 255 / calc(var(--rim-a) * 0.12)),
+      rgb(255 190 225 / calc(var(--rim-a) * 0.12))
+    ),
+    linear-gradient(rgb(255 255 255 / calc(var(--rim-a) * 0.3)) 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.material::after {
+  box-shadow:
+    inset 0 0 2px 0.5px rgb(255 255 255 / calc(var(--rim-a) * 0.25)),
+    inset 0 0 var(--bevel) calc(var(--bevel) * -0.2) rgb(255 255 255 / calc(var(--rim-a) * 0.35));
+  mask: linear-gradient(
+    135deg,
+    #000 0,
+    rgb(0 0 0 / 0.5) var(--arc-core),
+    transparent var(--arc),
+    transparent calc(100% - var(--arc)),
+    rgb(0 0 0 / 0.35) calc(100% - var(--arc-core)),
+    rgb(0 0 0 / 0.75) 100%
+  );
+}
+
+.mat-thin {
+  --m-alpha: 0.08;
+  --m-bright: 1.08;
+  --m-blur: 6px;
+  --m-lift: 3px;
+  --m-glow: 6px;
+  --bevel: 7px;
+}
+.mat-regular {
+  --m-alpha: 0.16;
+  --m-blur: 8px;
+  --m-lift: 10px;
+}
+.mat-thick {
+  --m-alpha: 0.5;
+  --m-blur: 30px;
+  --m-lift: 24px;
+  --m-glow: 18px;
+  --bevel: 12px;
+}
+.mat-float {
+  --m-alpha: 0.6;
+  --m-blur: 24px;
+  --m-lift: 14px;
+}
+
+.shape-panel {
+  border-radius: calc(var(--r-panel) * var(--squircle));
+}
+.shape-group {
+  border-radius: calc(var(--r-group) * var(--squircle));
+}
+.shape-dialog {
+  border-radius: calc(var(--r-dialog) * var(--squircle));
+}
+.shape-menu {
+  padding: var(--pad-menu);
+  border-radius: calc(var(--r-menu) * var(--squircle));
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --mat-alpha: 5 !important;
+  }
+  .material {
+    backdrop-filter: blur(calc(var(--m-blur) * var(--mat-blur))) !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --edge-a: 0.4 !important;
+    --mat-alpha: 1.8 !important;
+  }
+}
+
+/* ───────────────────────── Wallpaper ───────────────────────── */
+
+.wallpaper {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--wall-bg) var(--boot-placeholder, none) center / cover no-repeat;
+}
+
+/* Bleeds past the viewport when blurred so the soft edges never show. */
+.wallpaper-canvas {
+  position: absolute;
+  inset: calc(var(--wp-blur) * -2.5);
+  filter: var(--wp-filter);
+  transform: scale(var(--wp-scale));
+}
+
+.wallpaper-canvas img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--wp-fit);
+  object-position: var(--wp-pos);
+}
+
+.wallpaper-dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--wp-dim);
+  pointer-events: none;
+}
+
+/* ───────────────────────── Search ───────────────────────── */
+
+.search {
+  --m-alpha: calc(0.1 * var(--search-glass));
+  --m-bright: 1.08;
+  --m-blur: calc(3px + 7px * var(--search-glass));
+  --m-lift: 10px;
+  --m-glow: 16px;
+  display: var(--search-display);
+  align-items: center;
+  gap: 10px;
+  width: min(var(--search-w), calc(100vw - 48px));
+  height: var(--search-h);
+  padding-inline: calc(var(--search-h) * 0.38) calc(var(--search-h) * 0.34);
+  border-radius: calc(var(--search-h) / 2);
+  transition: background-color 200ms ease;
+}
+
+.search:focus-within {
+  --m-alpha: calc(0.18 * var(--search-glass));
+}
+/* The Glass setting sets how much veil liquid glass has: 40% at 100%, as in the original. */
+.search.liquid {
+  background-color: rgb(var(--glass) / calc(0.4 * var(--search-glass) * var(--mat-alpha)));
+}
+.search.liquid:focus-within {
+  background-color: rgb(var(--glass) / calc(0.5 * var(--search-glass) * var(--mat-alpha)));
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: rgb(var(--ink) / 0.92);
+  font: inherit;
+  font-size: calc(var(--search-h) * 0.35);
+  letter-spacing: -0.012em;
+  caret-color: rgb(var(--accent));
+}
+
+.search input::placeholder {
+  color: rgb(var(--ink) / 0.58);
+  transition: opacity 200ms ease;
+}
+
+.search:focus-within input::placeholder {
+  opacity: 0.7;
+}
+
+/* ───────────────────────── Shortcut grid ───────────────────────── */
+
+.grid-scroll {
+  --cell-w: calc(var(--icon-size) * 1.32);
+  --cell-h: calc(var(--icon-size) + 8px + var(--label-size) * 1.35 * var(--label-on, 1));
+  --pad: 14px;
+  width: min(
+    100vw - 32px,
+    var(--grid-max-w),
+    calc(var(--cols) * var(--cell-w) + (var(--cols) - 1) * var(--gap-x) + var(--pad) * 2)
+  );
+  max-height: calc(var(--rows) * var(--cell-h) + (var(--rows) - 1) * var(--gap-y) + var(--pad) * 2);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  scroll-snap-type: y proximity;
+  overscroll-behavior: contain;
+  margin-inline: -14px;
+  align-self: var(--grid-align, center);
+}
+
+/* Fades scroll edges where content is hidden; --fade-* are set by src/lib/useScrollFade.ts. */
+.scroll-fade[data-fade] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top, 0px),
+    #000 calc(100% - var(--fade-bottom, 0px)),
+    transparent 100%
+  );
+}
+
+.grid-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, var(--cell-w));
+  /* Icons fill the gaps a widget leaves at the end of a row, as on a home screen. */
+  grid-auto-flow: row dense;
+  justify-content: var(--grid-justify);
+  column-gap: var(--gap-x);
+  row-gap: var(--gap-y);
+  padding: var(--pad);
+  margin: 0;
+  list-style: none;
+}
+
+.tile {
+  scroll-snap-align: start;
+  scroll-margin-top: var(--pad);
+  touch-action: manipulation;
+}
+
+.tile-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+  -webkit-user-drag: none;
+}
+
+.tile-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  flex: none;
+  --m-lift: 4px;
+  border-radius: min(50%, calc(var(--icon-radius) * var(--squircle)));
+  overflow: hidden;
+  transition:
+    transform 420ms var(--ease-spring),
+    box-shadow 420ms var(--ease-spring);
+  will-change: transform;
+}
+
+.tile-link:focus-visible .tile-icon {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 3px;
+}
+
+/* Plate styles */
+.plate-frosted {
+  background-color: rgb(255 255 255 / var(--plate-opacity));
+  backdrop-filter: blur(calc(14px * var(--mat-blur))) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.4),
+    inset -1px -1px 1px -0.5px rgb(255 255 255 / 0.6),
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 var(--m-lift) calc(var(--m-lift) * 3.5) rgb(0 0 0 / calc(var(--shadow-a) * 0.9));
+  transition: box-shadow 420ms var(--ease-spring);
+}
+
+/* Clear Liquid Glass plate (also gets the .material class). */
+.plate-adaptive {
+  --m-alpha: calc(var(--plate-opacity) * 0.18);
+  --m-bright: 1.08;
+  --m-blur: 6px;
+  --m-glow: 8px;
+}
+/* Background opacity sets the liquid veil: 40% at the default 80%. */
+.plate-adaptive.liquid {
+  background-color: rgb(var(--glass) / calc(0.5 * var(--plate-opacity) * var(--mat-alpha)));
+}
+
+/*
+ * Clear glass (the search bar, glass icon plates, the add tile, the corner button), like
+ * Control Center buttons: a light veil in every theme (a dark tint reads as smoked plastic at this size), more
+ * light gathered behind it, and a brighter rim and glare. Refraction spans the whole surface.
+ */
+.glass-clear {
+  --glass: 255 255 255;
+  /* Rim 45% softer than the first pass; glare raised to keep its brightness unchanged. */
+  --rim-a: 0.47;
+  --glare: 0.6;
+  --m-bright: 1.14;
+  --m-sat: 1.9;
+  --m-glow: 12px;
+}
+/* The search bar's long edge catches more light than an icon's, so its rim is softer still. */
+.search.glass-clear {
+  --rim-a: 0.26;
+  --glare: 1.08;
+}
+
+.plate-none {
+  overflow: visible;
+}
+
+.plate-none .icon-img-cover,
+.plate-none .icon-monogram {
+  border-radius: inherit;
+  box-shadow: 0 4px 14px rgb(0 0 0 / calc(var(--shadow-a) * 0.9));
+}
+
+.icon-img-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.icon-img-inset {
+  width: 58%;
+  height: 58%;
+  object-fit: contain;
+}
+
+.plate-none .icon-img-inset {
+  width: 82%;
+  height: 82%;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.25));
+}
+
+.icon-monogram {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  font-size: calc(var(--icon-size) * 0.42);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.12);
+}
+
+.icon-img-cover,
+.icon-img-inset {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.tile-label {
+  display: var(--label-display);
+  max-width: 100%;
+  overflow: hidden;
+  padding-inline: 2px;
+  color: var(--label-color, rgb(var(--wall-ink) / 0.94));
+  font-size: var(--label-size);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.002em;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-shadow: var(--wall-ink-shadow);
+  white-space: nowrap;
+}
+
+/* Hover / press feedback. Press wins over hover and responds on pointer-down. */
+.hover-lift .tile-link:hover .tile-icon {
+  --m-lift: 9px;
+  transform: translateY(-3px);
+}
+.hover-magnify .tile-link:hover .tile-icon {
+  transform: scale(1.07);
+}
+.tile-link:active .tile-icon {
+  transform: scale(0.94);
+  transition-duration: 140ms;
+  transition-timing-function: var(--ease-out-quint);
+}
+
+.tile-dragging {
+  opacity: 0.32;
+}
+/* An empty slot: under liquid glass its icon would glow through the tile being dragged. */
+.tile-dragging .liquid > * {
+  visibility: hidden;
+}
+
+.tile-overlay .tile-icon {
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.32);
+}
+
+.add-icon {
+  color: rgb(var(--wall-ink) / 0.82);
+}
+
+.add-tile .tile-label {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.add-tile .tile-link:hover .tile-label,
+.add-tile .tile-link:focus-visible .tile-label {
+  opacity: 1;
+}
+
+/* ───────────────────────── Chrome buttons ───────────────────────── */
+
+.corner-button {
+  --m-alpha: 0.1;
+  --m-bright: 1.08;
+  --m-lift: 5px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: rgb(var(--ink) / 0.8);
+  opacity: 0.7;
+  transition:
+    opacity 240ms ease,
+    transform 380ms var(--ease-spring);
+}
+.corner-button:hover,
+.corner-button:focus-visible,
+.corner-button[aria-expanded='true'] {
+  opacity: 1;
+}
+.corner-button:active {
+  transform: scale(0.92);
+  transition-duration: 120ms;
+}
+
+/* ───────────────────────── Controls ───────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.08);
+  color: rgb(var(--ink) / 0.9);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    transform 300ms var(--ease-spring),
+    opacity 160ms ease;
+}
+.btn:hover {
+  background: rgb(var(--ink) / 0.12);
+}
+.btn:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+.btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.btn-primary {
+  background: rgb(var(--accent));
+  color: #fff;
+}
+.btn-primary:hover {
+  background: rgb(var(--accent) / 0.88);
+}
+.btn-danger {
+  color: rgb(var(--danger));
+}
+.btn-quiet {
+  background: transparent;
+}
+.btn-icon {
+  width: 28px;
+  padding: 0;
+}
+
+.field {
+  width: 100%;
+  height: 32px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: calc(10px * var(--squircle));
+  outline: 0;
+  background: rgb(var(--ink) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.08);
+  color: rgb(var(--ink) / 0.92);
+  font: inherit;
+  transition: box-shadow 160ms ease;
+}
+.field::placeholder {
+  color: rgb(var(--ink) / 0.38);
+}
+.field:focus {
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--accent) / 0.8),
+    0 0 0 3px rgb(var(--accent) / 0.28);
+}
+.field[aria-invalid='true'] {
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--danger) / 0.8),
+    0 0 0 3px rgb(var(--danger) / 0.2);
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(var(--ink) / 0.16);
+  transition: background-color 220ms ease;
+}
+.switch[aria-checked='true'] {
+  background: rgb(var(--accent));
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.22),
+    0 0 0 0.5px rgb(0 0 0 / 0.06);
+  transition:
+    transform 380ms var(--ease-spring),
+    width 200ms var(--ease-out-quint);
+}
+.switch:active::after {
+  width: 20px;
+}
+.switch[aria-checked='true']::after {
+  transform: translateX(14px);
+}
+.switch[aria-checked='true']:active::after {
+  transform: translateX(10px);
+}
+
+.slider {
+  --p: 50%;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, rgb(var(--accent)) var(--p), rgb(var(--ink) / 0.14) var(--p));
+}
+.slider::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.28),
+    0 0 0 0.5px rgb(0 0 0 / 0.08);
+  appearance: none;
+  transition: transform 300ms var(--ease-spring);
+}
+.slider:hover::-webkit-slider-thumb {
+  transform: scale(1.06);
+}
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.14);
+}
+.slider:focus-visible {
+  outline: none;
+}
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.28),
+    0 0 0 3px rgb(var(--accent) / 0.45);
+}
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--ink) / 0.14);
+}
+.slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--accent));
+}
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.28);
+}
+
+.segmented {
+  position: relative;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.07);
+}
+.segmented button {
+  position: relative;
+  height: 24px;
+  padding-inline: 10px;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--ink) / 0.72);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+.segmented button[aria-checked='true'] {
+  color: rgb(var(--ink) / 0.95);
+}
+.segmented-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--seg-n));
+  border-radius: 999px;
+  transform: translateX(calc(100% * var(--seg-i)));
+  transition: transform 320ms var(--ease-spring);
+  background: rgb(255 255 255 / 0.95);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.12),
+    0 0 0 0.5px rgb(0 0 0 / 0.06);
+}
+.theme-dark .segmented-thumb {
+  background: rgb(255 255 255 / 0.2);
+  box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.2);
+}
+
+.select {
+  height: 26px;
+  padding: 0 26px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  outline: 0;
+  background: rgb(var(--ink) / 0.08)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4 5 1.5 7.5 4M2.5 6 5 8.5 7.5 6'/%3E%3C/svg%3E")
+    no-repeat right 9px center;
+  color: rgb(var(--ink) / 0.9);
+  font: inherit;
+  appearance: none;
+}
+
+/* Settings panel */
+.rail-indicator {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgb(var(--accent) / 0.16);
+  /* 36px button + 4px gap per step. */
+  transform: translateY(calc(var(--rail-i) * 40px));
+  transition: transform 320ms var(--ease-spring);
+}
+
+/*
+ * The gutter is always reserved, so content never shifts sideways when a section starts or
+ * stops scrolling; the right padding is reduced by its width to keep both sides at 16px.
+ */
+.panel-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 6px calc(var(--pad-panel) - 10px) var(--pad-panel) var(--pad-panel);
+}
+.panel-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.panel-scroll::-webkit-scrollbar-track {
+  margin-block: 6px 14px;
+  background: transparent;
+}
+.panel-scroll::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.22) padding-box;
+}
+.panel-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--ink) / 0.36);
+}
+.panel-scroll::-webkit-scrollbar-button {
+  display: none;
+}
+
+.wallpaper-thumb {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition:
+    outline-color 160ms ease,
+    transform 300ms var(--ease-spring),
+    background-color 160ms ease;
+}
+.wallpaper-thumb:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+.wallpaper-thumb[aria-pressed='true'] {
+  outline-color: rgb(var(--accent));
+}
+
+.engine-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 2px 6px;
+  border: 0;
+  border-radius: calc(8px * var(--squircle));
+  corner-shape: squircle;
+  background: transparent;
+  color: rgb(var(--ink) / 0.7);
+  font: inherit;
+  font-size: 11px;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 300ms var(--ease-spring);
+}
+.engine-option:hover {
+  background: rgb(var(--ink) / 0.06);
+}
+.engine-option:active {
+  transform: scale(0.95);
+  transition-duration: 100ms;
+}
+.engine-option[aria-pressed='true'] {
+  background: rgb(var(--accent) / 0.16);
+  color: rgb(var(--ink) / 0.95);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--accent) / 0.7);
+}
+.engine-icon {
+  width: 24px;
+  height: 24px;
+  /* App-icon corner: 22.37% of the size. */
+  border-radius: calc(24px * 0.2237 * var(--squircle));
+  corner-shape: squircle;
+  object-fit: cover;
+}
+
+/* Online wallpaper browser */
+.topic-chip {
+  height: 26px;
+  padding-inline: 11px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.07);
+  color: rgb(var(--ink) / 0.78);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 300ms var(--ease-spring);
+}
+.topic-chip:hover {
+  background: rgb(var(--ink) / 0.11);
+}
+.topic-chip:active {
+  transform: scale(0.96);
+  transition-duration: 100ms;
+}
+.topic-chip[aria-pressed='true'] {
+  background: rgb(var(--accent));
+  color: #fff;
+}
+
+.online-photo {
+  overflow: hidden;
+  border-radius: calc(var(--r-group) * var(--squircle));
+  corner-shape: squircle;
+}
+.online-photo img {
+  transition: transform 500ms var(--ease-spring);
+}
+.online-photo:hover img {
+  transform: scale(1.03);
+}
+.online-photo button:active img {
+  transform: scale(0.99);
+  transition-duration: 120ms;
+}
+.online-photo-credit {
+  position: absolute;
+  inset: auto 0 0;
+  overflow: hidden;
+  padding: 16px 10px 7px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.55));
+  color: #fff;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.online-photo:hover .online-photo-credit {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Grouped settings rows */
+.group {
+  border-radius: calc(var(--r-group) * var(--squircle));
+  background: rgb(var(--ink) / 0.05);
+}
+.group > * + * {
+  border-top: 1px solid rgb(var(--ink) / 0.07);
+}
+
+.text-secondary {
+  color: rgb(var(--ink) / 0.55);
+}
+.text-tertiary {
+  color: rgb(var(--ink) / 0.38);
+}
+
+/* ───────────────────────── Motion preferences ───────────────────────── */
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  transition-property: opacity, background-color, color !important;
+}
+.reduce-motion .tile-link .tile-icon {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.motion-full) *,
+  :root:not(.motion-full) *::before,
+  :root:not(.motion-full) *::after {
+    transition-property: opacity, background-color, color !important;
+  }
+  :root:not(.motion-full) .tile-link .tile-icon {
+    transform: none !important;
+  }
+}
+
+/* ───────────────────────── Menus ───────────────────────── */
+
+.rows > * + * {
+  border-top: 1px solid rgb(var(--ink) / 0.07);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 28px;
+  padding-inline: 9px;
+  border: 0;
+  border-radius: calc((var(--r-menu) - var(--pad-menu)) * var(--squircle));
+  outline: none;
+  background: transparent;
+  color: rgb(var(--ink) / 0.9);
+  font: inherit;
+  text-align: left;
+}
+.menu-item svg {
+  opacity: 0.7;
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: rgb(var(--accent));
+  color: #fff;
+}
+.menu-item:hover svg,
+.menu-item:focus-visible svg {
+  opacity: 1;
+}
+.menu-item-danger {
+  color: rgb(var(--danger));
+}
+.menu-item-danger:hover,
+.menu-item-danger:focus-visible {
+  background: rgb(var(--danger));
+}
+
+/* ───────────────────────── Drag ───────────────────────── */
+
+@keyframes pick-up {
+  from {
+    transform: scale(1);
+  }
+}
+
+.tile-overlay {
+  cursor: grabbing;
+}
+.tile-overlay .tile-icon {
+  transform: scale(1.08);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.32);
+  animation: pick-up 260ms var(--ease-out-quint);
+}
+.tile-overlay.dropping .tile-icon {
+  transform: scale(1);
+  box-shadow: 0 4px 14px rgb(0 0 0 / calc(var(--shadow-a) * 0.9));
+  transition-duration: 300ms;
+}
+
+/* Clock widget */
+/* A box covering the widget's cells; the face scales to the largest size that fits it. */
+.clock-cell {
+  --u: min(calc(100cqw / var(--fw)), calc(100cqh / var(--fh)));
+  container-type: size;
+  display: grid;
+  place-items: center;
+  width: calc(var(--span-c) * var(--cell-w) + (var(--span-c) - 1) * var(--gap-x));
+  height: calc(var(--span-r) * var(--cell-h) + (var(--span-r) - 1) * var(--gap-y));
+  outline: none;
+  touch-action: manipulation;
+}
+.clock-cell.is-overlay {
+  width: 100%;
+  height: 100%;
+}
+.clock-cell:focus-visible .clock {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 3px;
+}
+.clock-cell.tile-overlay .clock:not([data-clock='scallop'], [data-clock='lock']) {
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.32);
+}
+.clock {
+  position: relative;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  /* Shallow enough to stay inside the grid's padding, which clips anything further out. */
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 4px 11px rgb(0 0 0 / 0.2);
+}
+/* Neumorphic: lit from the top left, as in the soft widget designs. */
+.clock[data-clock^='soft'] {
+  box-shadow:
+    -3px -3px 9px rgb(255 255 255 / 0.28),
+    4px 5px 10px rgb(0 0 0 / 0.24);
+}
+/* The lock-screen widget floats on the wallpaper, without a card. */
+.clock[data-clock='lock'] {
+  overflow: visible;
+  box-shadow: none;
+}
+.lock-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #fff;
+}
+.lock-widget-date {
+  margin-bottom: 0.02em;
+  font-size: 0.13em;
+  font-weight: 600;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.25);
+}
+.clock-option .big-digits.is-glass > .big-digits-body {
+  background: rgb(255 255 255 / 0.32);
+  backdrop-filter: none;
+}
+.clock-option .big-digits.is-emboss > .big-digits-body {
+  background: rgb(48 48 52 / 0.92);
+  backdrop-filter: none;
+}
+/* The cookie is drawn in the SVG, so its shadow follows the lobes. */
+.clock[data-clock='scallop'] {
+  overflow: visible;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.12)) drop-shadow(0 4px 6px rgb(0 0 0 / 0.2));
+}
+.clock-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 2px 7px;
+  border: 0;
+  border-radius: calc(10px * var(--squircle));
+  corner-shape: squircle;
+  background: transparent;
+  color: rgb(var(--ink) / 0.7);
+  font: inherit;
+  font-size: 11px;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 300ms var(--ease-spring);
+}
+.clock-option:hover {
+  background: rgb(var(--ink) / 0.06);
+}
+.clock-option:active {
+  transform: scale(0.96);
+  transition-duration: 100ms;
+}
+.clock-option[aria-pressed='true'] {
+  background: rgb(var(--accent) / 0.16);
+  color: rgb(var(--ink) / 0.95);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--accent) / 0.7);
+}
+/* Font samples are plain ink, without the wallpaper's shadow. */
+.font-option .big-digits > :not(.big-digits-body) {
+  display: none;
+}
+.clock-option .clock:not([data-clock='lock']) {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+.clock-option .clock[data-clock='scallop'] {
+  box-shadow: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.22));
+}
+
+/* Simple mode: a large clock over the wallpaper */
+.big-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  color: rgb(var(--clock-tint, 255 255 255));
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.big-date {
+  margin-bottom: 0.35em;
+  font-size: 0.15em;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 1px 12px rgb(0 0 0 / 0.28);
+}
+.big-date-board {
+  margin-bottom: 0.9em;
+  font-size: 0.11em;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgb(255 255 255 / 0.92);
+}
+/* Drawn digits have no line spacing above them, unlike text. */
+.big-date-digits {
+  margin-bottom: 0.75em;
+}
+.big-date-emboss {
+  color: rgb(232 232 236 / 0.9);
+  text-shadow:
+    0 1px 0 rgb(0 0 0 / 0.3),
+    0 1px 10px rgb(0 0 0 / 0.25);
+}
+
+/* Lock Screen widgets: round, in the clock's tint. */
+.lock-gadgets {
+  display: flex;
+  gap: 0.11em;
+  margin-top: 0.22em;
+  filter: drop-shadow(0 1px 0.04em rgb(0 0 0 / 0.16));
+}
+.lock-gadgets > svg {
+  width: 0.44em;
+  height: 0.44em;
+  overflow: visible;
+}
+.lock-gadgets text {
+  fill: currentColor;
+}
+
+/* Drawn digits: a body masked to the digits, with shadow and light layers drawn over it. */
+.big-digits {
+  position: relative;
+  flex: none;
+}
+.big-digits > * {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+}
+.big-digits-body {
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+.big-digits.is-solid > .big-digits-body {
+  background-color: currentColor;
+  opacity: 0.94;
+}
+/* Embossed: smoked acrylic that takes on the wallpaper's colour, darkened for contrast. */
+.big-digits.is-emboss > .big-digits-body {
+  background: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 60%), rgb(66 66 72 / 0.6);
+  backdrop-filter: blur(0.04em) saturate(1.3) brightness(0.72);
+}
+/* Glass: the frosted, refracted backdrop. */
+.big-digits.is-glass > .big-digits-body {
+  background-color: rgb(255 255 255 / 0.16);
+  /* The stroke-shaped lens when on (see liquidGlass.ts); otherwise lower contrast makes the frost milky. */
+  backdrop-filter: var(--lg-backdrop, blur(0.035em) saturate(1.4) contrast(0.78));
+}
+
+/* Split-flap cards */
+.flip {
+  position: relative;
+  width: 1.42em;
+  height: 1.3em;
+  color: #ececec;
+  font-weight: 700;
+  perspective: 5em;
+  filter: drop-shadow(0 0.03em 0.08em rgb(0 0 0 / 0.35));
+}
+.flip-half {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+  background: #191919;
+  backface-visibility: hidden;
+}
+.flip-half > span {
+  display: block;
+  height: 200%;
+  font-size: 1.15em;
+  line-height: calc(1.3em / 1.15);
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+.flip-top {
+  top: 0;
+  border-radius: 0.07em 0.07em 0 0;
+  background: linear-gradient(#1e1e1e, #181818);
+  transform-origin: 50% 100%;
+}
+.flip-bottom {
+  bottom: 0;
+  border-radius: 0 0 0.07em 0.07em;
+  transform-origin: 50% 0;
+}
+.flip-bottom > span {
+  transform: translateY(-50%);
+}
+/* The hinge line between the halves. */
+.flip::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 0.006em);
+  z-index: 3;
+  height: 0.012em;
+  background: rgb(0 0 0 / 0.65);
+}
+.flip-out {
+  z-index: 2;
+  animation: flip-out 260ms cubic-bezier(0.55, 0, 0.85, 0.35) forwards;
+}
+.flip-in {
+  z-index: 2;
+  animation: flip-in 320ms 260ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+@keyframes flip-out {
+  from {
+    transform: rotateX(0);
+    filter: brightness(1);
+  }
+  to {
+    transform: rotateX(-90deg);
+    filter: brightness(0.6);
+  }
+}
+@keyframes flip-in {
+  from {
+    transform: rotateX(90deg);
+    filter: brightness(1.4);
+  }
+  to {
+    transform: rotateX(0);
+    filter: brightness(1);
+  }
+}
+.reduce-motion .flip-out,
+.reduce-motion .flip-in {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.motion-full) .flip-out,
+  :root:not(.motion-full) .flip-in {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+  }
+}
+.flip-tag,
+.flip-seconds {
+  position: absolute;
+  z-index: 4;
+  font-size: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.flip-tag {
+  top: 0.9em;
+  left: 1.1em;
+}
+.flip-seconds {
+  right: 1.1em;
+  bottom: 0.9em;
+  opacity: 0.7;
+}
+/* Simple mode keeps the corner button out of sight until it is pointed at. */
+.corner-button.is-quiet {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.corner-button.is-quiet:hover,
+.corner-button.is-quiet:focus-visible,
+.corner-button.is-quiet[aria-expanded='true'] {
+  opacity: 1;
+}
+/* Inside the panel's own backdrop filter, Chrome ignores the mask on a nested one. */
+.big-preview .big-digits.is-glass > .big-digits-body {
+  background: rgb(255 255 255 / 0.32);
+  backdrop-filter: none;
+}
+.big-preview {
+  display: grid;
+  place-items: center;
+  height: 96px;
+  overflow: hidden;
+  border-radius: calc(8px * var(--squircle));
+  corner-shape: squircle;
+  background: var(--boot-placeholder) center / cover, var(--wall-bg);
+}
+
+}
