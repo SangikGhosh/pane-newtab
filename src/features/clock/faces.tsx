@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import type { ClockStyle, Settings } from '../../state/settings'
+import type { ClockSize, ClockStyle, Settings } from '../../state/settings'
 import { DigitArt } from './BigClock'
 import { CITIES, cityList, format, hourText, inZone, pad2 } from './time'
 
@@ -9,6 +9,7 @@ interface FaceProps {
   clock: Clock
   /** Settings thumbnails skip the refraction filter. */
   preview?: boolean
+  size?: ClockSize
 }
 
 /*
@@ -348,10 +349,11 @@ function Station({ now, clock }: FaceProps) {
 }
 
 /* Lock-screen clock: the date over glass digits, straight on the wallpaper. */
-function Lock({ now, clock, preview }: FaceProps) {
+function Lock({ now, clock, preview, size }: FaceProps) {
+  const date = size === 'large' ? format(now, { weekday: 'long', month: 'long', day: 'numeric' }) : `${format(now, { weekday: 'short' })} ${now.getDate()}`
   return (
-    <div className="lock-widget">
-      <div className="lock-widget-date">{`${format(now, { weekday: 'short' })} ${now.getDate()}`}</div>
+    <div className="lock-widget" data-size={size}>
+      <div className="lock-widget-date">{date}</div>
       <div className="text-[0.62em]">
         <DigitArt text={`${hourText(now.getHours(), clock.hour24)}:${pad2(now.getMinutes())}`} font="rounded" variant="glass" refract={!preview} />
       </div>
@@ -521,13 +523,15 @@ export interface FaceMeta {
   corner: number | 'round'
   /** Apple's continuous corners; Material shapes keep circular corners. */
   squircle?: boolean
-  /** Grid cells covered in the shortcut grid, like a home-screen widget. */
+  /** Grid cells covered in the shortcut grid, like a home-screen widget: the medium size. */
   span: [columns: number, rows: number]
+  /** Other sizes it comes in, with the same proportions so the face simply scales. */
+  sizes?: Partial<Record<Exclude<ClockSize, 'medium'>, [columns: number, rows: number]>>
   Face: (props: FaceProps) => ReactNode
 }
 
 export const FACES: Record<ClockStyle, FaceMeta> = {
-  lock: { name: 'Lock Screen', w: 2.12, h: 1, bg: 'transparent', corner: 0, span: [4, 2], Face: Lock },
+  lock: { name: 'Lock Screen', w: 2.12, h: 1, bg: 'transparent', corner: 0, span: [4, 2], sizes: { small: [2, 1], large: [6, 3] }, Face: Lock },
   classic: { name: 'Classic', w: 1, h: 1, bg: '#fff', corner: 0.14, squircle: true, span: [2, 2], Face: (p) => <IosDial {...p} all={false} /> },
   'classic-round': { name: 'Round', w: 1, h: 1, bg: '#fff', corner: 'round', span: [2, 2], Face: (p) => <IosDial {...p} all /> },
   'bold-digital': { name: 'Bold', w: 2.12, h: 1, bg: '#fff', corner: 0.14, squircle: true, span: [4, 2], Face: BoldDigital },
@@ -545,8 +549,27 @@ export const FACES: Record<ClockStyle, FaceMeta> = {
   scallop: { name: 'Cookie', w: 1, h: 1, bg: 'transparent', corner: 'round', span: [2, 2], Face: Scallop },
 }
 
+const SPANS = (style: ClockStyle): Partial<Record<ClockSize, [number, number]>> => ({ medium: FACES[style].span, ...FACES[style].sizes })
+
+/** The sizes `style` comes in that fit a grid `columns` wide, smallest first. */
+export function faceSizes(style: ClockStyle, columns: number): ClockSize[] {
+  const spans = SPANS(style)
+  return (['small', 'medium', 'large'] as const).filter((size) => size === 'medium' || (spans[size] && spans[size][0] <= columns))
+}
+
+/** The size shown: the one chosen, or medium where the face or the grid has no room for it. */
+export function faceSize(style: ClockStyle, size: ClockSize, columns: number): ClockSize {
+  return faceSizes(style, columns).includes(size) ? size : 'medium'
+}
+
+/** Grid cells covered at that size. */
+export function faceSpan(style: ClockStyle, size: ClockSize, columns: number): [number, number] {
+  const [c, r] = SPANS(style)[faceSize(style, size, columns)]!
+  return [Math.min(c, columns), r]
+}
+
 /** A face sized by `unit`, a CSS length per widget unit. */
-export function ClockFace({ style, unit, now, clock, preview }: FaceProps & { style: ClockStyle; unit: string }) {
+export function ClockFace({ style, unit, now, clock, preview, size }: FaceProps & { style: ClockStyle; unit: string }) {
   const { w, h, bg, corner, squircle, Face } = FACES[style]
   const radius = corner === 'round' ? 9999 : `calc(${corner} * ${unit}${squircle ? ' * var(--squircle)' : ''})`
   return (
@@ -555,7 +578,7 @@ export function ClockFace({ style, unit, now, clock, preview }: FaceProps & { st
       data-clock={style}
       style={{ width: `calc(${w} * ${unit})`, height: `calc(${h} * ${unit})`, background: bg, borderRadius: radius, fontSize: unit }}
     >
-      <Face now={now} clock={clock} preview={preview} />
+      <Face now={now} clock={clock} preview={preview} size={size} />
     </div>
   )
 }

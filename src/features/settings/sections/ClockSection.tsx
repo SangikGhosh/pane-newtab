@@ -1,14 +1,16 @@
-import { BIG_CLOCK_STYLES, CLOCK_FONTS, CLOCK_STYLES, DEFAULT_SETTINGS, LIMITS } from '../../../state/settings'
+import { BIG_CLOCK_STYLES, CLOCK_FONTS, CLOCK_STYLES, DEFAULT_SETTINGS, LIMITS, useSettings } from '../../../state/settings'
 import { Group, Row, Segmented, SliderRow, ToggleRow } from '../../../ui/controls'
 import { BIG_FACES, BigClockView, DigitArt } from '../../clock/BigClock'
 import { fontFor, FONTS } from '../../clock/fonts'
-import { ClockFace, FACES } from '../../clock/faces'
+import { ClockFace, FACES, faceSize, faceSizes } from '../../clock/faces'
 import { CITIES, cityList, hourText, pad2, useNow } from '../../clock/time'
 import { useSection } from '../useSection'
 
 export function ClockSection() {
   const [clock, set] = useSection('clock')
+  const columns = useSettings((s) => s.settings.grid.columns)
   const now = useNow(clock.seconds)
+  const sizes = faceSizes(clock.style, columns)
 
   return (
     <>
@@ -60,6 +62,16 @@ export function ClockSection() {
             })}
           </div>
         </Group>
+        {sizes.length > 1 && (
+          <Group title="Size" card={false} footer="You can also drag the clock’s corner, or right-click it.">
+            <Segmented
+              label="Clock size"
+              value={faceSize(clock.style, clock.size, columns)}
+              onChange={(size) => set({ size })}
+              options={sizes.map((size) => ({ value: size, label: size[0]!.toUpperCase() + size.slice(1) }))}
+            />
+          </Group>
+        )}
         <Group>
           <ToggleRow label="Show clock" checked={clock.visible} onChange={(visible) => set({ visible })} />
         </Group>

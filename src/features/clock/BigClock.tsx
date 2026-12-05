@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { lensBackdrop, shapeMap, useLiquidEnabled } from '../../lib/liquidGlass'
 import { useSettings, type BigClockStyle, type Settings } from '../../state/settings'
 import { fontFor, FONTS, useFontReady, type DigitFont } from './fonts'
-import { drawDigits, measureDigits, svgUrl } from './glyphs'
+import { drawDigits, measureDigits } from './glyphs'
 import { LockWidgets, lockWidgetsLabel } from './LockWidgets'
 import { format, hourText, pad2, useNow } from './time'
 
@@ -27,6 +27,7 @@ export type DigitVariant = 'glass' | 'solid' | 'emboss'
 
 const svgImage = (width: number, height: number, body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`
+const svgData = (markup: string) => `data:image/svg+xml,${encodeURIComponent(markup)}`
 const image = (src: string, width: number, height: number, attrs = '') => `<image href="${src}" width="${width}" height="${height}" ${attrs}/>`
 
 /*
@@ -126,46 +127,61 @@ export function DigitArt({ text, font, variant, refract = false }: { text: strin
   useLayoutEffect(() => {
     const box = boxRef.current
     if (!box || !digits) return
-    let frame = 0
+    let timer = 0
+    let painted = ''
+    let generation = 0
 
     const paint = () => {
-      frame = 0
       const w = box.offsetWidth
       const h = box.offsetHeight
-      if (!w || !h) return
+      if (!w || !h || `${w}x${h}` === painted) return
+      painted = `${w}x${h}`
       const dpr = Math.min(2, devicePixelRatio || 1)
       const W = Math.round(w * dpr)
       const H = Math.round(h * dpr)
       const canvas = drawDigits(digits, W, H, PAD)
       const src = canvas.toDataURL('image/png')
       const u = W / (digits.width + PAD * 2)
-      const shadow = shadowFilter(u, variant === 'glass' ? 0.3 : 0.2)
-      bodyRef.current?.style.setProperty('mask-image', `url(${src})`)
+      const shadow = svgData(svgImage(W, H, `<defs>${shadowFilter(u, variant === 'glass' ? 0.3 : 0.2)}</defs>${image(src, W, H, 'filter="url(#d)"')}`))
+      const light =
+        variant === 'glass'
+          ? svgData(svgImage(W, H, `<defs>${lightFilter(u)}</defs>${sheen(src, W, H, u)}${image(src, W, H, 'filter="url(#l)"')}`))
+          : variant === 'emboss'
+            ? svgData(svgImage(W, H, `<defs>${embossFilter(u)}</defs>${image(src, W, H, 'filter="url(#e)"')}`))
+            : null
       // The lens follows the strokes: about 8 units of ramp, bending up to 9 units in.
-      if (lens) bodyRef.current?.style.setProperty('--lg-backdrop', lensBackdrop({ map: shapeMap(canvas, 8 * u), width: w, height: h, strength: (18 * u) / dpr, blur: 2 }))
-      else bodyRef.current?.style.removeProperty('--lg-backdrop')
-      shadowRef.current?.style.setProperty('background-image', svgUrl(svgImage(W, H, `<defs>${shadow}</defs>${image(src, W, H, 'filter="url(#d)"')}`)))
-      if (variant === 'glass') {
-        lightRef.current?.style.setProperty(
-          'background-image',
-          svgUrl(svgImage(W, H, `<defs>${lightFilter(u)}</defs>${sheen(src, W, H, u)}${image(src, W, H, 'filter="url(#l)"')}`)),
-        )
-      } else if (variant === 'emboss') {
-        lightRef.current?.style.setProperty(
-          'background-image',
-          svgUrl(svgImage(W, H, `<defs>${embossFilter(u)}</defs>${image(src, W, H, 'filter="url(#e)"')}`)),
-        )
-      }
+      const map = lens ? shapeMap(canvas, 8 * u) : null
+      const run = ++generation
+      // Every layer is decoded before any is shown, so all change in the same frame: never new
+      // digits under the old light for a frame, which flashes them faded.
+      const ready = [src, shadow, light, map].flatMap((url) => {
+        if (!url) return []
+        const img = new Image()
+        img.src = url
+        return [img.decode().catch(() => {})]
+      })
+      void Promise.all(ready).then(() => {
+        if (run !== generation) return
+        bodyRef.current?.style.setProperty('mask-image', `url(${src})`)
+        if (map) bodyRef.current?.style.setProperty('--lg-backdrop', lensBackdrop({ map, strength: (18 * u) / dpr, blur: 2 }))
+        else bodyRef.current?.style.removeProperty('--lg-backdrop')
+        shadowRef.current?.style.setProperty('background-image', `url("${shadow}")`)
+        if (light) lightRef.current?.style.setProperty('background-image', `url("${light}")`)
+      })
     }
 
     paint()
+    // Every layer stretches to the box, so while it is resized the old drawing scales along and
+    // is redrawn sharp once the size settles, not on every frame.
     const observer = new ResizeObserver(() => {
-      frame ||= requestAnimationFrame(paint)
+      clearTimeout(timer)
+      timer = window.setTimeout(paint, 120)
     })
     observer.observe(box)
     return () => {
       observer.disconnect()
-      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+      generation++
     }
     // `digits` is rebuilt every render; font, text and readiness are what change it.
   }, [font, text, ready, variant, lens])

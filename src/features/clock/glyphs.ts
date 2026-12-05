@@ -137,8 +137,6 @@ function stencilDigits(text: string, gap: number): Digits {
   }
 }
 
-export const svgUrl = (markup: string) => `url("data:image/svg+xml,${encodeURIComponent(markup)}")`
-
 /** Digits in one font, measured in units where the digits are 100 tall. */
 export interface Digits {
   width: number

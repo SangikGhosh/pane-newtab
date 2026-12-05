@@ -1,4 +1,5 @@
 import { AnimatePresence, m } from 'motion/react'
+import { Check } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { spring } from '../design/motion'
 import { useLiquidGlass } from '../lib/liquidGlass'
@@ -31,7 +32,7 @@ function MenuSurface({ menu }: { menu: MenuState }) {
       ready: true,
     })
     const previous = document.activeElement as HTMLElement | null
-    el.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true })
+    el.querySelector<HTMLElement>('[role^="menuitem"]')?.focus({ preventScroll: true })
     return () => {
       if (previous?.isConnected && (document.activeElement === document.body || el.contains(document.activeElement))) previous.focus({ preventScroll: true })
     }
@@ -52,7 +53,7 @@ function MenuSurface({ menu }: { menu: MenuState }) {
   }, [close])
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const items = Array.from(ref.current!.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+    const items = Array.from(ref.current!.querySelectorAll<HTMLElement>('[role^="menuitem"]'))
     const index = items.indexOf(document.activeElement as HTMLElement)
     const go = (i: number) => items[(i + items.length) % items.length]?.focus()
     if (event.key === 'ArrowDown') go(index + 1)
@@ -84,14 +85,15 @@ function MenuSurface({ menu }: { menu: MenuState }) {
           <button
             key={entry.label}
             type="button"
-            role="menuitem"
+            role={entry.checked === undefined ? 'menuitem' : 'menuitemradio'}
+            aria-checked={entry.checked}
             className={`menu-item ${entry.danger ? 'menu-item-danger' : ''}`}
             onClick={() => {
               close()
               entry.onSelect()
             }}
           >
-            {entry.icon && <entry.icon size={15} strokeWidth={1.9} aria-hidden />}
+            {entry.checked !== undefined ? <Check size={15} strokeWidth={2.2} aria-hidden className={entry.checked ? '' : 'invisible'} /> : entry.icon && <entry.icon size={15} strokeWidth={1.9} aria-hidden />}
             {entry.label}
           </button>
         ),

@@ -14,10 +14,15 @@ export const CLOCK_STYLES = [
   'station', 'matrix', 'matrix-label', 'bold-hands', 'pill', 'oval', 'scallop',
 ] as const
 export type ClockStyle = (typeof CLOCK_STYLES)[number]
+export const CLOCK_SIZES = ['small', 'medium', 'large'] as const
+export type ClockSize = (typeof CLOCK_SIZES)[number]
 export const BIG_CLOCK_STYLES = ['lockscreen', 'rounded', 'glass', 'rounded-glass', 'flip', 'emboss'] as const
 export type BigClockStyle = (typeof BIG_CLOCK_STYLES)[number]
 export const CLOCK_FONTS = ['auto', 'rounded', 'stencil', 'sf', 'outfit', 'manrope', 'space-grotesk', 'fraunces', 'jetbrains-mono', 'bebas'] as const
 export type ClockFont = (typeof CLOCK_FONTS)[number]
+export const MEDIA_POSITIONS = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'] as const
+export type MediaPosition = (typeof MEDIA_POSITIONS)[number]
+export type PlayerStyle = 'full' | 'compact'
 
 export interface Settings {
   general: {
@@ -78,6 +83,8 @@ export interface Settings {
   clock: {
     visible: boolean
     style: ClockStyle
+    /** Widget size, for the faces that come in more than one (see FACES). */
+    size: ClockSize
     /** Place in the shortcut grid: the number of shortcuts before it. */
     index: number
     hour24: boolean
@@ -93,6 +100,12 @@ export interface Settings {
     showDate: boolean
     /** Lock Screen style: round widgets under the time. */
     widgets: boolean
+  }
+  media: {
+    /** The Now Playing player, shown while a tab plays audio or video. */
+    visible: boolean
+    position: MediaPosition
+    style: PlayerStyle
   }
 }
 
@@ -147,6 +160,7 @@ export const DEFAULT_SETTINGS: Settings = {
   clock: {
     visible: false,
     style: 'classic',
+    size: 'medium',
     index: 0,
     hour24: /h2[34]/.test(new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle ?? ''),
     seconds: true,
@@ -158,6 +172,7 @@ export const DEFAULT_SETTINGS: Settings = {
     showDate: true,
     widgets: true,
   },
+  media: { visible: true, position: 'top-right', style: 'full' },
 }
 
 /** Numeric bounds, used by the sliders and to sanitise stored or imported values. */
@@ -186,7 +201,8 @@ const ENUMS: { [S in SectionKey]?: { [K in keyof Settings[S]]?: readonly string[
     hover: ['lift', 'magnify', 'none'],
   },
   search: { engine: ['default', 'custom'] },
-  clock: { style: CLOCK_STYLES, bigStyle: BIG_CLOCK_STYLES, font: CLOCK_FONTS },
+  clock: { style: CLOCK_STYLES, size: CLOCK_SIZES, bigStyle: BIG_CLOCK_STYLES, font: CLOCK_FONTS },
+  media: { position: MEDIA_POSITIONS, style: ['full', 'compact'] },
 }
 
 /** Merges unknown input over the defaults, keeping only well-typed, in-range values. */

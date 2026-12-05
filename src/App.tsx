@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState, type MouseEvent } from 'react'
 import { MotionProvider } from './design/MotionProvider'
 import { SimpleClock } from './features/clock/BigClock'
 import { useAppearance } from './features/appearance/useAppearance'
+import { NowPlaying } from './features/media/NowPlaying'
 import { SearchBar } from './features/search/SearchBar'
 import { SettingsButton } from './features/settings/SettingsButton'
 import { SettingsPanel, ShortcutEditor } from './features/settings/lazy'
@@ -50,6 +51,7 @@ export function App() {
           </div>
         )}
       </main>
+      <NowPlaying />
       <SettingsButton />
       <Suspense>
         {settingsNeeded && <SettingsPanel />}

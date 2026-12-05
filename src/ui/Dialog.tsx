@@ -10,7 +10,7 @@ const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select, textarea
 export function Dialog({ onClose, labelledBy, children, className = '' }: { onClose: () => void; labelledBy: string; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   useEscape(onClose)
-  useLiquidGlass(ref)
+  useLiquidGlass(ref, { frost: 10 })
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
@@ -38,7 +38,7 @@ export function Dialog({ onClose, labelledBy, children, className = '' }: { onCl
   return (
     <>
       <m.div
-        className="fixed inset-0 z-40 bg-black/25"
+        className="fixed inset-0 z-40 bg-black/40"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -52,7 +52,7 @@ export function Dialog({ onClose, labelledBy, children, className = '' }: { onCl
           aria-modal="true"
           aria-labelledby={labelledBy}
           onKeyDown={trapFocus}
-          className={`material mat-thick squircle shape-dialog pointer-events-auto ${className}`}
+          className={`material mat-thick mat-dialog squircle shape-dialog pointer-events-auto ${className}`}
           initial={{ opacity: 0, scale: 0.96, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.16 } }}

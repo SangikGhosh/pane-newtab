@@ -1,9 +1,9 @@
 import type { LucideIcon } from 'lucide-react'
 import { create } from 'zustand'
 
-export type SettingsSection = 'general' | 'wallpaper' | 'appearance' | 'layout' | 'search' | 'clock' | 'advanced'
+export type SettingsSection = 'general' | 'wallpaper' | 'appearance' | 'layout' | 'search' | 'clock' | 'media' | 'advanced'
 
-export type MenuEntry = { label: string; icon?: LucideIcon; onSelect: () => void; danger?: boolean } | 'separator'
+export type MenuEntry = { label: string; icon?: LucideIcon; onSelect: () => void; danger?: boolean; /** One of a set of choices: shows a check when chosen. */ checked?: boolean } | 'separator'
 
 export interface MenuState {
   x: number

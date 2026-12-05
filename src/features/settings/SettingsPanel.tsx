@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'motion/react'
-import { Clock3, Image, LayoutGrid, Palette, Search, Settings2, Wrench, X, type LucideIcon } from 'lucide-react'
+import { AudioLines, Clock3, Image, LayoutGrid, Palette, Search, Settings2, Wrench, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ComponentType, type CSSProperties } from 'react'
 import { spring } from '../../design/motion'
 import { useLiquidGlass } from '../../lib/liquidGlass'
@@ -11,6 +11,7 @@ import { AppearanceSection } from './sections/AppearanceSection'
 import { ClockSection } from './sections/ClockSection'
 import { GeneralSection } from './sections/GeneralSection'
 import { LayoutSection } from './sections/LayoutSection'
+import { MediaSection } from './sections/MediaSection'
 import { SearchSection } from './sections/SearchSection'
 import { WallpaperSection } from './sections/WallpaperSection'
 
@@ -21,6 +22,7 @@ const SECTIONS: { id: SettingsSection; label: string; icon: LucideIcon; Content:
   { id: 'layout', label: 'Shortcut Layout', icon: LayoutGrid, Content: LayoutSection },
   { id: 'search', label: 'Search', icon: Search, Content: SearchSection },
   { id: 'clock', label: 'Clock', icon: Clock3, Content: ClockSection },
+  { id: 'media', label: 'Now Playing', icon: AudioLines, Content: MediaSection },
   { id: 'advanced', label: 'Advanced', icon: Wrench, Content: AdvancedSection },
 ]
 

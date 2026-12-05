@@ -69,8 +69,11 @@ export function shapeMap(mask: HTMLCanvasElement, depth: number): string {
 
 const CHANNELS =['1 0 0 0 0 0 0 0 0 0 0 0 0 0 0', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0']
 
-/** A backdrop-filter that displaces through `map` (any image stretched over width × height px). */
-export function lensBackdrop({ map, width, height, strength, blur, aberration = 2 }: { map: string; width: number; height: number; strength: number; blur: number; aberration?: number }): string {
+/**
+ * A backdrop-filter that displaces through `map`, stretched over the element's box: a surface
+ * changing size carries its lens along with it until the next map fits it exactly.
+ */
+export function lensBackdrop({ map, strength, blur, aberration = 2 }: { map: string; strength: number; blur: number; aberration?: number }): string {
   // Red bends most and blue least, each channel kept alone and then added back together.
   const passes = CHANNELS.map(
     (matrix, i) =>
@@ -78,8 +81,8 @@ export function lensBackdrop({ map, width, height, strength, blur, aberration = 
       `<feColorMatrix values="${matrix} 0 0 0 1 0" result="c${i}"/>`,
   ).join('')
   const filter = svgData(
-    '<svg xmlns="http://www.w3.org/2000/svg"><filter id="lens" color-interpolation-filters="sRGB">' +
-      `<feImage href="${map}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" result="map"/>` +
+    '<svg xmlns="http://www.w3.org/2000/svg"><filter id="lens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">' +
+      `<feImage href="${map}" preserveAspectRatio="none" result="map"/>` +
       `${passes}<feBlend in="c0" in2="c1" mode="screen"/><feBlend in2="c2" mode="screen"/></filter></svg>`,
   )
   // The Glass Blur setting (--mat-blur) scales the frost, and past 100% adds plain frosting fast.
@@ -95,14 +98,22 @@ export function useLiquidEnabled(): boolean {
 
 /**
  * Makes `ref`'s .material surface liquid glass while it is enabled, rebuilding its lens when its
- * size changes. With `press`, the lens deepens while it is held down.
+ * size changes. With `press`, the lens deepens while it is held down; `frost` (px) blurs what is
+ * behind more, for surfaces that must stay readable over anything. `lens` fixes the small or large
+ * lens, which otherwise follows the size, for a surface that morphs between sizes.
  */
-export function useLiquidGlass(ref: RefObject<HTMLElement | null>, { active = true, press = false }: { active?: boolean; press?: boolean } = {}): void {
+export function useLiquidGlass(
+  ref: RefObject<HTMLElement | null>,
+  { active = true, press = false, frost, lens }: { active?: boolean; press?: boolean; frost?: number; lens?: 'small' | 'large' } = {},
+): void {
   const enabled = useLiquidEnabled() && active
   useEffect(() => {
     const el = ref.current
     if (!el || !enabled) return
     let pressed = false
+    let built = ''
+    let builtAt = 0
+    let timer = 0
     const update = () => {
       const width = el.offsetWidth
       const height = el.offsetHeight
@@ -110,11 +121,15 @@ export function useLiquidGlass(ref: RefObject<HTMLElement | null>, { active = tr
       const corner = getComputedStyle(el).borderTopLeftRadius
       const short = Math.min(width, height)
       const radius = Math.min(corner.endsWith('%') ? (parseFloat(corner) / 100) * short : parseFloat(corner) || 0, short / 2)
+      const key = `${width} ${height} ${radius} ${pressed}`
+      if (key === built) return
+      built = key
+      builtAt = performance.now()
       // Small controls get a thinner, gentler lens, as in the original's icon button.
-      const small = short < 80
+      const small = lens ? lens === 'small' : short < 80
       const depth = (small ? 5 : 10) / (pressed ? 0.7 : 1)
       const map = rectMap(width, height, radius, depth)
-      el.style.setProperty('--lg-backdrop', lensBackdrop({ map, width, height, strength: small ? 40 : 100, blur: small ? 1 : 2 }))
+      el.style.setProperty('--lg-backdrop', lensBackdrop({ map, strength: small ? 40 : 100, blur: frost ?? (small ? 1 : 2) }))
     }
     const hold = (down: boolean) => () => {
       if (pressed === down) return
@@ -126,7 +141,15 @@ export function useLiquidGlass(ref: RefObject<HTMLElement | null>, { active = tr
 
     el.classList.add('liquid')
     update()
-    const observer = new ResizeObserver(update)
+    // The lens stretches with the surface, so while its size animates the map is redrawn only every
+    // few frames (a new one costs the GPU a whole filter), and fits exactly once it settles.
+    const onResize = () => {
+      clearTimeout(timer)
+      const wait = builtAt + 50 - performance.now()
+      if (wait <= 0) update()
+      else timer = window.setTimeout(update, wait)
+    }
+    const observer = new ResizeObserver(onResize)
     observer.observe(el)
     if (press) {
       el.addEventListener('pointerdown', down)
@@ -135,11 +158,12 @@ export function useLiquidGlass(ref: RefObject<HTMLElement | null>, { active = tr
     }
     return () => {
       observer.disconnect()
+      clearTimeout(timer)
       el.removeEventListener('pointerdown', down)
       el.removeEventListener('pointerleave', up)
       window.removeEventListener('pointerup', up)
       el.classList.remove('liquid')
       el.style.removeProperty('--lg-backdrop')
     }
-  }, [ref, enabled, press])
+  }, [ref, enabled, press, frost, lens])
 }

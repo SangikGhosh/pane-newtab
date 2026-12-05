@@ -293,6 +293,11 @@ button {
   --m-glow: 18px;
   --bevel: 12px;
 }
+/* Dialogs hold text and fields over anything, so they are the most opaque glass. */
+.mat-dialog {
+  --m-alpha: 0.72;
+  --m-blur: 40px;
+}
 .mat-float {
   --m-alpha: 0.6;
   --m-blur: 24px;
@@ -432,6 +437,8 @@ button {
   scrollbar-width: none;
   scroll-snap-type: y proximity;
   overscroll-behavior: contain;
+  /* A widget growing above the shortcuts must not scroll them into its place. */
+  overflow-anchor: none;
   margin-inline: -14px;
   align-self: var(--grid-align, center);
 }
@@ -638,6 +645,10 @@ button {
 
 .add-icon {
   color: rgb(var(--wall-ink) / 0.82);
+}
+/* On the white frosted plate, the plus is drawn dark, like a glyph on a light icon. */
+.add-icon.plate-frosted {
+  color: rgb(0 0 0 / 0.5);
 }
 
 .add-tile .tile-label {
@@ -1175,6 +1186,7 @@ button {
 /* A box covering the widget's cells; the face scales to the largest size that fits it. */
 .clock-cell {
   --u: min(calc(100cqw / var(--fw)), calc(100cqh / var(--fh)));
+  position: relative;
   container-type: size;
   display: grid;
   place-items: center;
@@ -1182,6 +1194,41 @@ button {
   height: calc(var(--span-r) * var(--cell-h) + (var(--span-r) - 1) * var(--gap-y));
   outline: none;
   touch-action: manipulation;
+}
+/* Corner grip for the clocks that come in more than one size; shown on hover. */
+.clock-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.92);
+  color: rgb(0 0 0 / 0.7);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.25),
+    0 0 0 0.5px rgb(0 0 0 / 0.08);
+  cursor: nwse-resize;
+  opacity: 0;
+  scale: 0.6;
+  touch-action: none;
+  transition:
+    opacity 180ms var(--ease-out-quint),
+    scale 300ms var(--ease-spring);
+}
+.tile:hover .clock-resize,
+.clock-resize:focus-visible,
+.clock-resize[data-active] {
+  opacity: 1;
+  scale: 1;
+}
+.clock-resize:active {
+  scale: 0.92;
 }
 .clock-cell.is-overlay {
   width: 100%;
@@ -1228,6 +1275,10 @@ button {
   font-size: 0.13em;
   font-weight: 600;
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.25);
+}
+/* Small, the date would be too small to read at the usual proportion. */
+.lock-widget[data-size='small'] .lock-widget-date {
+  font-size: 0.16em;
 }
 .clock-option .big-digits.is-glass > .big-digits-body {
   background: rgb(255 255 255 / 0.32);
@@ -1449,13 +1500,13 @@ button {
 .reduce-motion .flip-out,
 .reduce-motion .flip-in {
   animation-duration: 1ms !important;
-  animation-delay: 0s !important;
+  animation-delay: 0s;
 }
 @media (prefers-reduced-motion: reduce) {
   :root:not(.motion-full) .flip-out,
   :root:not(.motion-full) .flip-in {
     animation-duration: 1ms !important;
-    animation-delay: 0s !important;
+    animation-delay: 0s;
   }
 }
 .flip-tag,
@@ -1498,6 +1549,557 @@ button {
   border-radius: calc(8px * var(--squircle));
   corner-shape: squircle;
   background: var(--boot-placeholder) center / cover, var(--wall-bg);
+}
+
+/* ───────────────────────── Now Playing ─────────────────────────
+ * The player sits in one of six places: a dock covering the page, aligned to it. A drag snaps
+ * it to the nearest one. The compact player unfolds into the full one while it is pointed at.
+ */
+
+.media-dock {
+  position: fixed;
+  inset: 20px;
+  z-index: 20;
+  display: flex;
+  pointer-events: none;
+}
+.media-dock[data-position^='top'] {
+  align-items: flex-start;
+}
+.media-dock[data-position^='bottom'] {
+  align-items: flex-end;
+}
+.media-dock[data-position$='left'] {
+  justify-content: flex-start;
+}
+.media-dock[data-position$='center'] {
+  justify-content: center;
+}
+.media-dock[data-position$='right'] {
+  justify-content: flex-end;
+}
+/* Clear of the settings button in that corner. */
+.media-dock[data-position='bottom-right'] {
+  bottom: 68px;
+}
+.media-dock > * {
+  pointer-events: auto;
+}
+
+.media-player {
+  position: relative;
+  max-width: 100%;
+  touch-action: none;
+}
+
+.now-playing {
+  --m-alpha: 0.42;
+  --m-blur: 22px;
+  --m-lift: 18px;
+  --m-glow: 14px;
+  --r-player: 24px;
+  --pad-player: 14px;
+  width: 344px;
+  max-width: 100%;
+  padding: var(--pad-player);
+  border-radius: calc(var(--r-player) * var(--squircle));
+  color: rgb(var(--ink) / 0.92);
+  transition:
+    box-shadow 300ms var(--ease-out-quint),
+    width 420ms var(--ease-spring),
+    padding 420ms var(--ease-spring),
+    border-radius 420ms var(--ease-spring);
+}
+.is-compact > .now-playing,
+.np-ask {
+  --r-player: 20px;
+  --pad-player: 10px;
+  width: 320px;
+}
+.is-dragging > .now-playing {
+  --m-lift: 30px;
+}
+
+.np-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.is-compact .np-head {
+  gap: 10px;
+}
+
+/* Concentric with the player: its radius less the padding between them. */
+.np-art {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: calc((var(--r-player) - var(--pad-player)) * var(--squircle));
+  corner-shape: squircle;
+  background: rgb(var(--ink) / 0.08);
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.2),
+    0 0 0 0.5px rgb(0 0 0 / 0.1);
+  transition:
+    transform 300ms var(--ease-spring),
+    width 420ms var(--ease-spring),
+    height 420ms var(--ease-spring),
+    border-radius 420ms var(--ease-spring);
+}
+.is-compact .np-art {
+  width: 44px;
+  height: 44px;
+}
+.np-art:active {
+  transform: scale(0.94);
+  transition-duration: 100ms;
+}
+.np-art > img:first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+.np-art-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+.np-art-fallback img {
+  width: 50%;
+  height: 50%;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.25));
+}
+.np-badge {
+  position: absolute;
+  bottom: -3px;
+  left: -3px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+.is-compact .np-badge {
+  width: 15px;
+  height: 15px;
+  padding: 1.5px;
+  border-radius: 4px;
+}
+
+.np-meta {
+  flex: 1;
+  min-width: 0;
+}
+.np-title,
+.np-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.np-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.np-artist {
+  color: rgb(var(--ink) / 0.6);
+  font-size: 13px;
+  line-height: 1.3;
+}
+/* Room for focus rings and hover circles, which the unfolding clip would cut. */
+.np-more {
+  margin: 0 -4px -4px;
+  padding: 0 4px 4px;
+  overflow: hidden;
+}
+
+/* Level meter, tinted with the artwork's colour as on macOS. */
+.np-bars {
+  display: flex;
+  flex: none;
+  align-self: flex-start;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  margin-top: 2px;
+}
+.np-bars i {
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--np-accent, rgb(var(--ink) / 0.75));
+  transform: scaleY(0.2);
+  transition: transform 400ms var(--ease-spring);
+}
+.np-bars[data-playing='true'] i {
+  animation: np-level 0.8s ease-in-out infinite alternate;
+}
+.np-bars i:nth-child(2) {
+  animation-duration: 0.62s;
+  animation-delay: -0.3s;
+}
+.np-bars i:nth-child(3) {
+  animation-duration: 0.95s;
+  animation-delay: -0.5s;
+}
+.np-bars i:nth-child(4) {
+  animation-duration: 0.7s;
+  animation-delay: -0.15s;
+}
+.np-bars i:nth-child(5) {
+  animation-duration: 0.85s;
+  animation-delay: -0.4s;
+}
+@keyframes np-level {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.reduce-motion .np-bars i {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.motion-full) .np-bars i {
+    animation: none !important;
+  }
+}
+
+.np-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.np-time {
+  min-width: 34px;
+  color: rgb(var(--ink) / 0.55);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.np-time.is-end {
+  text-align: right;
+}
+.np-track {
+  --p: 0;
+  --h: 5px;
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  height: 16px;
+  border-radius: 4px;
+}
+.np-track:focus-visible {
+  outline-offset: 0;
+  border-radius: 8px;
+}
+.np-track:hover,
+.np-track[data-scrubbing='true'] {
+  --h: 8px;
+}
+.np-track::before,
+.np-fill {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: var(--h);
+  border-radius: calc(var(--h) / 2);
+  transition: height 260ms var(--ease-spring);
+}
+.np-track::before {
+  background: rgb(var(--ink) / 0.16);
+}
+.np-fill {
+  background: var(--np-accent, rgb(var(--ink) / 0.85));
+  clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0 round calc(var(--h) / 2));
+}
+.np-hairline {
+  --p: 0;
+  position: absolute;
+  right: 18px;
+  bottom: 4px;
+  left: 18px;
+  height: 2px;
+  border-radius: 1px;
+  background:
+    linear-gradient(var(--np-accent, rgb(var(--ink) / 0.8)) 0 0) 0 0 / calc(var(--p) * 100%) 100% no-repeat,
+    rgb(var(--ink) / 0.14);
+}
+.np-live {
+  align-self: flex-start;
+  width: max-content;
+  margin-top: 12px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(var(--danger));
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.np-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.np-transport {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.is-compact .np-transport {
+  gap: 2px;
+}
+.np-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(var(--ink) / 0.92);
+  transition:
+    background-color 160ms ease,
+    transform 300ms var(--ease-spring),
+    opacity 160ms ease;
+}
+.np-btn:hover {
+  background: rgb(var(--ink) / 0.08);
+}
+.np-btn:active {
+  transform: scale(0.86);
+  transition-duration: 100ms;
+}
+.np-btn:disabled {
+  opacity: 0.28;
+  pointer-events: none;
+}
+.np-btn.is-minor {
+  width: 32px;
+  height: 32px;
+  color: rgb(var(--ink) / 0.6);
+}
+.np-btn.is-minor[aria-expanded='true'] {
+  background: rgb(var(--ink) / 0.12);
+  color: rgb(var(--ink) / 0.92);
+}
+.np-play {
+  width: 48px;
+  height: 48px;
+}
+.is-compact .np-btn {
+  width: 34px;
+  height: 34px;
+}
+.np-skip {
+  width: 30px;
+  height: 24px;
+}
+.is-compact .np-skip {
+  width: 24px;
+  height: 20px;
+}
+.np-pp {
+  display: grid;
+  width: 30px;
+  height: 30px;
+}
+.is-compact .np-pp {
+  width: 24px;
+  height: 24px;
+}
+.np-pp > svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  transition:
+    opacity 160ms ease,
+    transform 300ms var(--ease-spring);
+}
+.np-pp[data-playing='true'] > .is-play,
+.np-pp[data-playing='false'] > .is-pause {
+  opacity: 0;
+  transform: scale(0.4);
+}
+.np-jump {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.np-jump > span {
+  position: absolute;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.np-sources {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.np-sources.is-below {
+  top: calc(100% + 8px);
+}
+.np-sources.is-above {
+  bottom: calc(100% + 8px);
+}
+.np-sources-title {
+  padding: 4px 8px 6px;
+}
+.np-source + .np-sources-title {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(var(--ink) / 0.08);
+}
+.np-sources-title {
+  color: rgb(var(--ink) / 0.55);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.np-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px 6px 6px;
+  border: 0;
+  border-radius: calc((var(--r-menu) - var(--pad-menu)) * var(--squircle));
+  corner-shape: squircle;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.np-source:hover,
+.np-source:focus-visible {
+  background: rgb(var(--ink) / 0.08);
+}
+.np-source[aria-current='true'] {
+  background: rgb(var(--ink) / 0.12);
+}
+.np-source .np-bars {
+  align-self: center;
+  margin: 0;
+}
+.np-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: calc(7px * var(--squircle));
+  corner-shape: squircle;
+}
+.np-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.np-thumb img.is-icon {
+  width: 55%;
+  height: 55%;
+  object-fit: contain;
+}
+
+.np-ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.np-ask-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: calc(10px * var(--squircle));
+  corner-shape: squircle;
+  background: linear-gradient(160deg, #ff5f6d, #ff2d55);
+  color: #fff;
+}
+
+/* Settings: the six places on a small copy of the wallpaper. */
+.np-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 4px;
+  aspect-ratio: 16 / 9;
+  padding: 8px;
+  border-radius: calc(var(--r-group) * var(--squircle));
+  corner-shape: squircle;
+  background: var(--boot-placeholder) center / cover, var(--wall-bg);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.08);
+}
+.np-picker button {
+  display: flex;
+  padding: 4px;
+  border: 0;
+  border-radius: calc(8px * var(--squircle));
+  background: transparent;
+}
+.np-picker button[data-position^='top'] {
+  align-items: flex-start;
+}
+.np-picker button[data-position^='bottom'] {
+  align-items: flex-end;
+}
+.np-picker button[data-position$='center'] {
+  justify-content: center;
+}
+.np-picker button[data-position$='right'] {
+  justify-content: flex-end;
+}
+.np-picker button::after {
+  content: '';
+  width: 46px;
+  height: 18px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+  transition:
+    background-color 160ms ease,
+    transform 300ms var(--ease-spring);
+}
+.np-picker button:hover::after {
+  background: rgb(255 255 255 / 0.32);
+}
+.np-picker button:active::after {
+  transform: scale(0.92);
+}
+.np-picker button[aria-checked='true']::after {
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.28);
 }
 
 }

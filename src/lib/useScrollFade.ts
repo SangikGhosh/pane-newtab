@@ -9,8 +9,13 @@ export function useScrollFade<T extends HTMLElement = HTMLDivElement>() {
   useLayoutEffect(() => {
     const el = ref.current!
     const update = () => {
+      // scrollHeight also counts children mid-animation (transformed out of place), which would
+      // leave the mask on once they settle without a resize; the child's laid-out height does not.
+      const child = el.firstElementChild as HTMLElement | null
+      const { paddingTop, paddingBottom } = getComputedStyle(el)
+      const height = child ? Math.min(el.scrollHeight, child.offsetHeight + parseFloat(paddingTop) + parseFloat(paddingBottom)) : el.scrollHeight
       const top = el.scrollTop > 2
-      const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 2
+      const bottom = el.scrollTop + el.clientHeight < height - 2
       el.style.setProperty('--fade-top', top ? '28px' : '0px')
       el.style.setProperty('--fade-bottom', bottom ? '28px' : '0px')
       // A mask hides the wallpaper from liquid glass inside, so there is none unless something fades.

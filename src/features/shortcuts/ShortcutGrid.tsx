@@ -16,16 +16,16 @@ import {
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { AnimatePresence, m } from 'motion/react'
 import { Plus } from 'lucide-react'
-import { useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useLiquidGlass } from '../../lib/liquidGlass'
 import { useScrollFade } from '../../lib/useScrollFade'
 import { spring } from '../../design/motion'
-import { useSettings } from '../../state/settings'
+import { useSettings, type Settings } from '../../state/settings'
 import { useShortcuts, type Shortcut } from '../../state/shortcuts'
 import { useUI } from '../../state/ui'
-import { CLOCK_ID, ClockCell, clockMenu } from '../clock/ClockWidget'
-import { FACES } from '../clock/faces'
+import { CLOCK_ID, ClockCell, ClockResizeHandle, clockMenu } from '../clock/ClockWidget'
+import { faceSpan } from '../clock/faces'
 import { menuPoint, shortcutMenu } from './actions'
 import { ShortcutIconView } from './ShortcutIconView'
 
@@ -56,11 +56,31 @@ const measuring = { droppable: { strategy: MeasuringStrategy.Always } }
 export function ShortcutGrid() {
   const shortcuts = useShortcuts((s) => s.shortcuts)
   const clock = useSettings((s) => s.settings.clock)
+  const { columns, rows } = useSettings((s) => s.settings.grid)
+  // A clock as tall as the grid would leave every shortcut below the fold: keep a row of them in view.
+  const visibleRows = clock.visible ? Math.max(rows, faceSpan(clock.style, clock.size, columns)[1] + 1) : rows
   const [activeId, setActiveId] = useState<string | null>(null)
   const [dragOrder, setDragOrder] = useState<string[] | null>(null)
   // The tile last swapped with: a tile that moved under a resting pointer must not swap back.
   const lastSwap = useRef<string | null>(null)
   const scrollRef = useScrollFade()
+  // The grid snaps to its tiles, and Chrome keeps the tile it was snapped to in place when the
+  // layout changes: a clock changing size would scroll itself away. Snapping pauses meanwhile.
+  useEffect(() => {
+    const span = ({ clock, grid }: Settings) => (clock.visible ? faceSpan(clock.style, clock.size, grid.columns).join() : '')
+    let timer = 0
+    const unsubscribe = useSettings.subscribe((state, prev) => {
+      const el = scrollRef.current
+      if (!el || span(state.settings) === span(prev.settings)) return
+      el.style.scrollSnapType = 'none'
+      clearTimeout(timer)
+      timer = window.setTimeout(() => el.style.removeProperty('scroll-snap-type'), 600)
+    })
+    return () => {
+      unsubscribe()
+      clearTimeout(timer)
+    }
+  }, [scrollRef])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -98,7 +118,7 @@ export function ShortcutGrid() {
   const active = activeId ? byId.get(activeId) : undefined
 
   return (
-    <div ref={scrollRef} className="grid-scroll scroll-fade" role="region" aria-label="Shortcuts">
+    <div ref={scrollRef} className="grid-scroll scroll-fade" role="region" aria-label="Shortcuts" style={visibleRows !== rows ? ({ '--rows': visibleRows } as CSSProperties) : undefined}>
       <DndContext
         sensors={sensors}
         collisionDetection={collision}
@@ -191,17 +211,18 @@ function SortableTile({ shortcut }: { shortcut: Shortcut }) {
 
 /** The clock widget, covering several cells, sorted with the shortcuts. */
 function ClockTile() {
-  const style = useSettings((s) => s.settings.clock.style)
+  const { style, size } = useSettings((s) => s.settings.clock)
   const columns = useSettings((s) => s.settings.grid.columns)
   const { setNodeRef, listeners, attributes, isDragging } = useSortable({ id: CLOCK_ID })
-  const [c, r] = FACES[style].span
+  const [c, r] = faceSpan(style, size, columns)
   return (
+    // Animates size too: a resize glides from the old size (transform only, nothing redrawn).
     <m.li
-      layout="position"
+      layout
       transition={spring.default}
       {...presence}
       className="tile"
-      style={{ gridColumn: `span ${Math.min(c, columns)}`, gridRow: `span ${r}` } as CSSProperties}
+      style={{ gridColumn: `span ${c}`, gridRow: `span ${r}` } as CSSProperties}
     >
       <ClockCell
         ref={setNodeRef}
@@ -215,18 +236,22 @@ function ClockTile() {
           event.stopPropagation()
           useUI.getState().openMenu({ ...menuPoint(event), entries: clockMenu() })
         }}
-      />
+      >
+        {!isDragging && <ClockResizeHandle />}
+      </ClockCell>
     </m.li>
   )
 }
 
 function AddTile() {
   const ref = useRef<HTMLSpanElement>(null)
-  useLiquidGlass(ref, { press: true })
+  // Matches the icons' plate; with no plates, the tile still needs one, so it is glass.
+  const frosted = useSettings((s) => s.settings.grid.plate === 'frosted')
+  useLiquidGlass(ref, { active: !frosted, press: true })
   return (
     <m.li layout="position" transition={spring.default} {...presence} className="tile add-tile">
       <button type="button" className="tile-link" onClick={() => useUI.getState().openEditor({ mode: 'add' })}>
-        <span ref={ref} className="tile-icon squircle material mat-thin glass-clear add-icon">
+        <span ref={ref} className={`tile-icon squircle add-icon ${frosted ? 'plate-frosted' : 'plate-adaptive material glass-clear'}`}>
           <Plus strokeWidth={1.8} style={{ width: '38%', height: '38%' }} aria-hidden />
         </span>
         <span className="tile-label">Add</span>
