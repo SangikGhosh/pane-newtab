@@ -1,23 +1,32 @@
 import { BIG_CLOCK_STYLES, CLOCK_FONTS, CLOCK_STYLES, DEFAULT_SETTINGS, LIMITS } from '../../../state/settings'
-import { Group, Row, Segmented, SliderRow, ToggleRow } from '../../../ui/controls'
+import { Group, Row, Segmented, SegmentedRow, SliderRow, ToggleRow } from '../../../ui/controls'
 import { BIG_FACES, BigClockView, DigitArt } from '../../clock/BigClock'
 import { fontFor, FONTS } from '../../clock/fonts'
 import { ClockFace, FACES, faceSize, faceSizes } from '../../clock/faces'
 import { CITIES, cityList, hourText, pad2, useNow } from '../../clock/time'
 import { useBoardUI } from '../../../state/board'
+import { addWidget } from '../../widgets/actions'
+import { Gallery } from '../../widgets/Gallery'
 import { useSection } from '../useSection'
 
-export function ClockSection() {
+export function WidgetsSection() {
   const [clock, set] = useSection('clock')
+  const [widgets, setWidgets] = useSection('widgets')
   const now = useNow(clock.seconds)
   const columns = useBoardUI((s) => s.grid.cols)
   const sizes = faceSizes(clock.style, columns)
 
   return (
     <>
+      {!clock.simple && (
+        <Group title="Add a Widget" card={false} footer="Choose one to add it to this page. Right-click a widget to resize or edit it.">
+          <Gallery columns={2} onAdd={(type) => addWidget(type)} />
+        </Group>
+      )}
+
       <Group
         card={false}
-        footer={clock.simple ? 'Only the wallpaper and a large clock. The settings button appears when you point at its corner.' : 'The clock sits among your shortcuts. Drag it to move it.'}
+        footer={clock.simple ? 'Only the wallpaper and a large clock. The settings button appears when you point at its corner.' : 'Clocks are widgets: add as many as you like and drag them anywhere.'}
       >
         <Segmented
           label="Clock mode"
@@ -36,14 +45,26 @@ export function ClockSection() {
         <ToggleRow label="24-hour time" checked={clock.hour24} onChange={(hour24) => set({ hour24 })} />
         <ToggleRow label="Seconds" checked={clock.seconds} onChange={(seconds) => set({ seconds })} />
       </Group>
+
+      <Group title="Weather">
+        <SegmentedRow
+          label="Temperature"
+          value={widgets.units}
+          onChange={(units) => setWidgets({ units })}
+          options={[
+            { value: 'c', label: '°C' },
+            { value: 'f', label: '°F' },
+          ]}
+        />
+      </Group>
     </>
   )
 
   function widgetOptions() {
     return (
       <>
-        <Group title="Style" card={false}>
-          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Clock style">
+        <Group title="Style for New Clocks" card={false}>
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Style for new clocks">
             {CLOCK_STYLES.map((style) => {
               const { name, w, h } = FACES[style]
               return (
@@ -64,9 +85,9 @@ export function ClockSection() {
           </div>
         </Group>
         {sizes.length > 1 && (
-          <Group title="Size" card={false} footer="You can also drag the clock’s corner, or right-click it.">
+          <Group title="Size for New Clocks" card={false} footer="Clocks already on the board keep their own face; change it with Edit Widget.">
             <Segmented
-              label="Clock size"
+              label="Size for new clocks"
               value={faceSize(clock.style, clock.size, columns)}
               onChange={(size) => set({ size })}
               options={sizes.map((size) => ({ value: size, label: size[0]!.toUpperCase() + size.slice(1) }))}

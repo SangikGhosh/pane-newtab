@@ -1,6 +1,7 @@
+import { RotateCcw, Sparkles } from 'lucide-react'
 import { DEFAULT_SETTINGS, LIMITS } from '../../../state/settings'
 import { Group, SegmentedRow, SliderRow, ToggleRow } from '../../../ui/controls'
-import { useSettings } from '../../../state/settings'
+import { resetLayout, tidyCurrentPage } from '../../board/actions'
 import { useSection } from '../useSection'
 
 const px = (v: number) => `${v} px`
@@ -9,10 +10,22 @@ const D = DEFAULT_SETTINGS.grid
 
 export function LayoutSection() {
   const [grid, set] = useSection('grid')
-  const resetSection = useSettings((s) => s.resetSection)
 
   return (
     <>
+      <Group title="Arrange" card={false} footer="Tidy Up repacks this page around its centre. Reset Layout returns every item to the default arrangement. Both can be undone.">
+        <div className="flex gap-2">
+          <button type="button" className="btn" onClick={tidyCurrentPage}>
+            <Sparkles size={14} strokeWidth={1.9} aria-hidden />
+            Tidy Up
+          </button>
+          <button type="button" className="btn" onClick={resetLayout}>
+            <RotateCcw size={14} strokeWidth={1.9} aria-hidden />
+            Reset Layout
+          </button>
+        </div>
+      </Group>
+
       <Group title="Grid">
         <SliderRow label="Icon size" value={grid.iconSize} min={L.iconSize[0]} max={L.iconSize[1]} defaultValue={D.iconSize} format={px} onChange={(iconSize) => set({ iconSize })} />
         <SliderRow label="Horizontal spacing" value={grid.gapX} min={L.gapX[0]} max={L.gapX[1]} defaultValue={D.gapX} format={px} onChange={(gapX) => set({ gapX })} />
@@ -77,10 +90,6 @@ export function LayoutSection() {
           </>
         )}
       </Group>
-
-      <button type="button" className="btn self-start" onClick={() => resetSection('grid')}>
-        Reset Layout
-      </button>
     </>
   )
 }

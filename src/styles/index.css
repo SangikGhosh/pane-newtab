@@ -1293,6 +1293,42 @@ button {
 .tile-overlay .widget-grip {
   display: none;
 }
+/* A gallery entry: the widget's live preview over its name. */
+.gallery-tile {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 6px 9px;
+  border: 0;
+  border-radius: calc(14px * var(--squircle));
+  corner-shape: squircle;
+  background: rgb(var(--ink) / 0.05);
+  color: rgb(var(--ink) / 0.78);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  transition:
+    background-color 160ms ease,
+    transform 300ms var(--ease-spring);
+}
+.gallery-tile:hover {
+  background: rgb(var(--ink) / 0.09);
+}
+.gallery-tile:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+.gallery-preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 92px;
+  pointer-events: none;
+}
+
 /* A box covering the widget's cells; the clock face scales to the largest size that fits it. */
 .clock-cell {
   --u: min(calc(100cqw / var(--fw)), calc(100cqh / var(--fh)));

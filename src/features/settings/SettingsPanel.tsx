@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'motion/react'
-import { AudioLines, Clock3, Image, LayoutGrid, Palette, Search, Settings2, Wrench, X, type LucideIcon } from 'lucide-react'
+import { AudioLines, Image, LayoutDashboard, LayoutGrid, Palette, Search, Settings2, Wrench, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ComponentType, type CSSProperties } from 'react'
 import { spring } from '../../design/motion'
 import { useLiquidGlass } from '../../lib/liquidGlass'
@@ -8,20 +8,20 @@ import { useScrollFade } from '../../lib/useScrollFade'
 import { useUI, type SettingsSection } from '../../state/ui'
 import { AdvancedSection } from './sections/AdvancedSection'
 import { AppearanceSection } from './sections/AppearanceSection'
-import { ClockSection } from './sections/ClockSection'
 import { GeneralSection } from './sections/GeneralSection'
 import { LayoutSection } from './sections/LayoutSection'
 import { MediaSection } from './sections/MediaSection'
 import { SearchSection } from './sections/SearchSection'
 import { WallpaperSection } from './sections/WallpaperSection'
+import { WidgetsSection } from './sections/WidgetsSection'
 
 const SECTIONS: { id: SettingsSection; label: string; icon: LucideIcon; Content: ComponentType }[] = [
   { id: 'general', label: 'General', icon: Settings2, Content: GeneralSection },
   { id: 'wallpaper', label: 'Wallpaper', icon: Image, Content: WallpaperSection },
   { id: 'appearance', label: 'Appearance', icon: Palette, Content: AppearanceSection },
-  { id: 'layout', label: 'Shortcut Layout', icon: LayoutGrid, Content: LayoutSection },
+  { id: 'layout', label: 'Layout', icon: LayoutGrid, Content: LayoutSection },
   { id: 'search', label: 'Search', icon: Search, Content: SearchSection },
-  { id: 'widgets', label: 'Widgets', icon: Clock3, Content: ClockSection },
+  { id: 'widgets', label: 'Widgets', icon: LayoutDashboard, Content: WidgetsSection },
   { id: 'media', label: 'Now Playing', icon: AudioLines, Content: MediaSection },
   { id: 'advanced', label: 'Advanced', icon: Wrench, Content: AdvancedSection },
 ]
