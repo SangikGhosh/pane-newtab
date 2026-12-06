@@ -183,6 +183,9 @@
       position = el.currentTime
       rate = el.playbackRate
     }
+    // A paused element's time is exact, while the page's last setPositionState may predate
+    // much of what played since (YouTube Music sets it only now and then).
+    if (el && !isPlaying) position = el.currentTime
     const live = duration === Infinity
     if (!Number.isFinite(duration)) duration = 0
     // Buffering holds the position still.
