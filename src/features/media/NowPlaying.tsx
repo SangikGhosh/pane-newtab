@@ -254,6 +254,7 @@ function Player({ session, onHold, onHide }: { session: MediaSession; onHold: (h
               exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.12 } }}
               transition={spring.snappy}
             >
+              <div className="np-sources-list">
               {queue.length > 0 && <div className="np-sources-title">Playing Next</div>}
               {queue.map((item, i) => (
                 <button key={`${i}|${item.title}`} type="button" role="menuitem" className="np-source" onClick={() => playQueued(session, i)}>
@@ -285,6 +286,7 @@ function Player({ session, onHold, onHide }: { session: MediaSession; onHold: (h
                   <Bars playing={s.playing} />
                 </button>
               ))}
+              </div>
             </m.div>
           )}
         </AnimatePresence>

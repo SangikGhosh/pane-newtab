@@ -1970,9 +1970,12 @@ button {
   right: 0;
   left: 0;
   z-index: 2;
+}
+/* Scrolls inside the glass: a scrolling .material carries its own rim layers away with the rows. */
+.np-sources-list {
   display: flex;
   flex-direction: column;
-  max-height: min(360px, 60vh);
+  max-height: calc(min(360px, 60vh) - 2 * var(--pad-menu));
   overflow-y: auto;
   scrollbar-width: none;
 }
