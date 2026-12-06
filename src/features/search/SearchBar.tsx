@@ -1,13 +1,19 @@
 import { ArrowUpRight, Search } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useLiquidGlass } from '../../lib/liquidGlass'
 import { hasOpenLayer } from '../../lib/useEscape'
 import { displayHost, looksLikeUrl, normalizeUrl } from '../../lib/url'
+import { useBoardUI } from '../../state/board'
 import { useSettings } from '../../state/settings'
+import { isEditableTarget } from '../board/drag'
 import { runSearch } from './search'
 
-function isEditable(el: Element | null): boolean {
-  return !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement).isContentEditable)
+/** An inert board page cannot take focus, so the search bar's page is shown first. */
+function focusSearch(input: HTMLInputElement) {
+  const page = input.closest<HTMLElement>('[data-page]')
+  if (page?.inert) flushSync(() => useBoardUI.getState().setPage(Number(page.dataset.page)))
+  input.focus({ preventScroll: true })
 }
 
 export function SearchBar() {
@@ -23,12 +29,12 @@ export function SearchBar() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const input = inputRef.current
-      if (!input || !options.visible || event.defaultPrevented || hasOpenLayer() || isEditable(document.activeElement)) return
+      if (!input || !options.visible || event.defaultPrevented || hasOpenLayer() || isEditableTarget(document.activeElement)) return
       if ((event.key === 'k' && (event.metaKey || event.ctrlKey)) || event.key === '/') {
         event.preventDefault()
-        input.focus()
+        focusSearch(input)
       } else if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey && event.key !== ' ') {
-        input.focus()
+        focusSearch(input)
       }
     }
     addEventListener('keydown', onKeyDown)

@@ -441,7 +441,8 @@ button {
 .board {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* Clip, not hidden: focusing or landing on an item of another page must never scroll the board. */
+  overflow: clip;
 }
 
 .board-track {
@@ -466,6 +467,33 @@ button {
 .board-item > .tile,
 .board-item > .clock-cell {
   width: 100%;
+}
+/* Search and widgets take focus themselves to be picked up from the keyboard. */
+.board-item:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 4px;
+  border-radius: calc(var(--r-group) * var(--squircle));
+}
+/* The dragged item's slot stays empty while the overlay carries it. Visibility, not opacity: Motion owns the item's opacity. */
+.board-item.is-lifted {
+  visibility: hidden;
+}
+
+/* Where a dragged item will land: a faint footprint in its own shape. The grid is never shown. */
+.board-ghost-slot {
+  pointer-events: none;
+}
+.board-ghost-slot .tile-label {
+  visibility: hidden;
+}
+.board-ghost {
+  background: rgb(var(--wall-ink) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--wall-ink) / 0.16);
+}
+.board-ghost-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--r-panel) * var(--squircle));
 }
 
 .page-dots {
@@ -656,14 +684,6 @@ button {
   transform: scale(0.94);
   transition-duration: 140ms;
   transition-timing-function: var(--ease-out-quint);
-}
-
-.tile-dragging {
-  opacity: 0.32;
-}
-/* An empty slot: under liquid glass its icon would glow through the tile being dragged. */
-.tile-dragging .liquid > * {
-  visibility: hidden;
 }
 
 .add-icon {
@@ -1210,6 +1230,13 @@ button {
 .tile-overlay.dropping .tile-icon:not(.plate-none),
 .tile-overlay.dropping .plate-none :is(.icon-img-cover, .icon-monogram) {
   box-shadow: 0 4px 14px rgb(0 0 0 / calc(var(--shadow-a) * 0.9));
+}
+/* The search bar lifts with its own material shadow. */
+.tile-overlay > .search {
+  --m-lift: 22px;
+}
+.tile-overlay.dropping > .search {
+  --m-lift: 10px;
 }
 
 /* Clock widget */

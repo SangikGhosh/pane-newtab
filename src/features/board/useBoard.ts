@@ -16,7 +16,7 @@ export interface BoardEntry {
 const CELL: Span = { w: 1, h: 1 }
 
 export function boardEntries(
-  s: { settings: Settings; shortcuts: Shortcut[]; widgets: Widget[] },
+  s: { settings: Pick<Settings, 'search'>; shortcuts: Shortcut[]; widgets: Widget[] },
   m: Metrics,
   grid: PageGrid,
 ): BoardEntry[] {
@@ -56,7 +56,8 @@ export function wheelStep(state: WheelState, delta: number, time: number): { sta
 }
 
 export function useBoard() {
-  const settings = useSettings((s) => s.settings)
+  const search = useSettings((s) => s.settings.search)
+  const gridSettings = useSettings((s) => s.settings.grid)
   const shortcuts = useShortcuts((s) => s.shortcuts)
   const widgets = useWidgets((s) => s.widgets)
   const positions = useLayout((s) => s.positions)
@@ -73,11 +74,13 @@ export function useBoard() {
     return () => observer.disconnect()
   }, [element])
 
-  const metrics = useMemo(() => boardMetrics(settings.grid), [settings.grid])
-  const grid = useMemo(() => pageGrid(viewport, metrics), [viewport, metrics])
+  const metrics = useMemo(() => boardMetrics(gridSettings), [gridSettings])
+  const { cols, rows } = pageGrid(viewport, metrics)
+  // Only a change of whole cells is a new grid; resizing within a cell recomputes nothing.
+  const grid: PageGrid = useMemo(() => ({ cols, rows }), [cols, rows])
   const entries = useMemo(
-    () => new Map(boardEntries({ settings, shortcuts, widgets }, metrics, grid).map((e) => [e.id, e])),
-    [settings, shortcuts, widgets, metrics, grid],
+    () => new Map(boardEntries({ settings: { search }, shortcuts, widgets }, metrics, grid).map((e) => [e.id, e])),
+    [search, shortcuts, widgets, metrics, grid],
   )
   const placed: Placed[] = useMemo(
     () => resolveLayout([...entries.values()].map((e): BoardItem => ({ id: e.id, span: e.span, saved: positions[e.id] })), grid),
@@ -91,5 +94,5 @@ export function useBoard() {
     useLayout.getState().setMany(Object.fromEntries(fresh.map((p) => [p.id, toPlacement(p.page, p.x, p.y, grid)])))
   }, [placed, positions, grid])
 
-  return { ref, grid, metrics, placed, pages: pageCount(placed), entries }
+  return { ref, element, grid, metrics, placed, pages: pageCount(placed), entries }
 }
