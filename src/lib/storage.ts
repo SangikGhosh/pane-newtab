@@ -30,6 +30,11 @@ export async function storageClear(): Promise<void> {
   for (const key of Object.keys(localStorage)) if (key.startsWith(PREFIX)) localStorage.removeItem(key)
 }
 
+export async function storageRemoveWhere(match: (key: string) => boolean): Promise<void> {
+  if (isExtension) return chrome.storage.local.remove(Object.keys(await chrome.storage.local.get(null)).filter(match))
+  for (const key of Object.keys(localStorage)) if (key.startsWith(PREFIX) && match(key.slice(PREFIX.length))) localStorage.removeItem(key)
+}
+
 /** Fires when another tab changes storage, so every open new tab stays in sync. */
 export function onExternalChange(listener: ChangeListener): () => void {
   if (isExtension) {

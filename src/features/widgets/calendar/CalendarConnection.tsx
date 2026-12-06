@@ -7,6 +7,7 @@ const GUIDE_URL = 'https://github.com/SangikGhosh/Pane/blob/main/docs/google-cal
 /** The Settings rows for Google Calendar, under Connections. */
 export function CalendarConnection() {
   const state = useGcal()
+  const [draft, setDraft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const redirect = redirectUri()
@@ -15,6 +16,10 @@ export function CalendarConnection() {
   const run = (action: () => Promise<void>) => {
     setError(null)
     action().catch((e: unknown) => setError(e instanceof Error ? e.message : 'Something went wrong.'))
+  }
+  const commit = async () => {
+    if (draft !== null) await saveGcal({ ...state, clientId: draft.trim() })
+    setDraft(null)
   }
   const copy = async () => {
     setCopied(await navigator.clipboard.writeText(redirect).then(() => true, () => false))
@@ -31,7 +36,10 @@ export function CalendarConnection() {
               Disconnect
             </button>
           ) : (
-            <button type="button" className="btn btn-primary" disabled={!state.clientId} onClick={() => run(connect)}>
+            <button type="button" className="btn btn-primary" disabled={!(draft ?? state.clientId).trim()} onClick={() => run(async () => {
+                await commit()
+                await connect()
+              })}>
               Connect
             </button>
           )}
@@ -46,8 +54,10 @@ export function CalendarConnection() {
           autoComplete="off"
           placeholder="…apps.googleusercontent.com"
           disabled={state.connected}
-          value={state.clientId}
-          onChange={(e) => void saveGcal({ ...state, clientId: e.target.value.trim() })}
+          value={draft ?? state.clientId}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => void commit()}
+          onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && void commit()}
         />
       </Row>
       <Row label="Redirect URI">

@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import { isExtension } from '../../../lib/env'
-import { onExternalChange, storageGet, storageSet } from '../../../lib/storage'
+import { onExternalChange, storageGet, storageRemoveWhere, storageSet } from '../../../lib/storage'
 import type { CalEvent } from './month'
 
 export const SCOPE = 'https://www.googleapis.com/auth/calendar.readonly'
 const API = 'https://www.googleapis.com/calendar/v3'
 const ITEM = 'gcal'
 const TOKEN_ITEM = 'gcalToken'
+const CACHE_PREFIX = 'cache:gcal:'
 const EXPIRY_MARGIN_MS = 60_000
 
 export interface GcalState {
   clientId: string
   connected: boolean
+  /** Google refused the token and a silent refresh failed, so the user has to sign in again. */
+  reconnect: boolean
 }
 
 interface Token {
@@ -90,7 +93,7 @@ export function parseEvents(json: unknown, calendarColor?: string): CalEvent[] {
 
 export async function loadGcal(): Promise<GcalState> {
   const stored = (await storageGet([ITEM]))[ITEM] as Partial<GcalState> | undefined
-  return { clientId: stored?.clientId ?? '', connected: stored?.connected === true }
+  return { clientId: stored?.clientId ?? '', connected: stored?.connected === true, reconnect: stored?.reconnect === true }
 }
 
 export function saveGcal(state: GcalState): Promise<void> {
@@ -138,12 +141,14 @@ export async function connect(): Promise<void> {
   if (!state.clientId) throw new Error('Enter a client ID first.')
   await forgetToken()
   if (!(await getToken(true))) throw new Error('Could not connect to Google Calendar.')
-  await saveGcal({ ...state, connected: true })
+  await storageRemoveWhere((key) => key.startsWith(CACHE_PREFIX) && key.endsWith(':failed'))
+  await saveGcal({ ...state, connected: true, reconnect: false })
 }
 
 export async function disconnect(): Promise<void> {
   await forgetToken()
-  await saveGcal({ ...(await loadGcal()), connected: false })
+  await storageRemoveWhere((key) => key.startsWith(CACHE_PREFIX))
+  await saveGcal({ ...(await loadGcal()), connected: false, reconnect: false })
 }
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -156,6 +161,7 @@ async function fetchJson(url: string): Promise<unknown> {
     await forgetToken()
     token = await getToken(false)
   }
+  await saveGcal({ ...(await loadGcal()), reconnect: true })
   throw new Error('reconnect')
 }
 

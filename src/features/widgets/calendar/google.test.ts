@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import calendarList from './fixtures/calendarList.json'
 import eventsJson from './fixtures/events.json'
-import { authUrl, parseCalendars, parseEvents, SCOPE, tokenFromRedirect } from './google'
+import { storageRemoveWhere } from '../../../lib/storage'
+import { authUrl, loadGcal, parseCalendars, parseEvents, saveGcal, SCOPE, tokenFromRedirect } from './google'
 
 const REDIRECT = 'https://abcdefghijklmnopabcdefghijklmnop.chromiumapp.org/'
 
@@ -83,5 +84,38 @@ describe('parseEvents', () => {
     expect(parseEvents(null)).toEqual([])
     expect(parseEvents({ items: 5 })).toEqual([])
     expect(parseEvents({ items: [null, 3, { status: 'confirmed' }] })).toEqual([])
+  })
+})
+
+describe('gcal state and cache cleanup', () => {
+  const PREFIX = 'pane:store:'
+  let storage: Record<string, string>
+
+  beforeEach(() => {
+    storage = {}
+    Object.defineProperties(storage, {
+      getItem: { value: (k: string) => storage[k] ?? null },
+      setItem: { value: (k: string, v: string) => void (storage[k] = v) },
+      removeItem: { value: (k: string) => void delete storage[k] },
+    })
+    vi.stubGlobal('localStorage', storage)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('loads a missing record as signed out with no reconnect pending', async () => {
+    expect(await loadGcal()).toEqual({ clientId: '', connected: false, reconnect: false })
+  })
+
+  it('round-trips the reconnect flag', async () => {
+    await saveGcal({ clientId: 'c', connected: true, reconnect: true })
+    expect(await loadGcal()).toEqual({ clientId: 'c', connected: true, reconnect: true })
+  })
+
+  it('removes only the keys the matcher accepts', async () => {
+    for (const key of ['gcal', 'cache:gcal:2026-12', 'cache:gcal:2026-12:failed', 'cache:weather']) storage[PREFIX + key] = '1'
+    await storageRemoveWhere((key) => key.startsWith('cache:gcal:') && key.endsWith(':failed'))
+    expect(Object.keys(storage).sort()).toEqual([PREFIX + 'cache:gcal:2026-12', PREFIX + 'cache:weather', PREFIX + 'gcal'])
+    await storageRemoveWhere((key) => key.startsWith('cache:gcal:'))
+    expect(Object.keys(storage).sort()).toEqual([PREFIX + 'cache:weather', PREFIX + 'gcal'])
   })
 })
