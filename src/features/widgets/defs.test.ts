@@ -54,6 +54,19 @@ describe('sanitizeWidgets', () => {
     expect(sanitizeWidgets([raw('battery', {}, { size: 'large' })], settings)[0]!.size).toBe('small')
   })
 
+  it.each(types)('%s never keeps a stored size outside its sizes', (type) => {
+    for (const size of ['small', 'medium', 'large', 'huge', undefined]) {
+      expect(WIDGET_DEFS[type].sizes).toContain(sanitizeWidgets([raw(type, {}, { size })], settings)[0]!.size)
+    }
+  })
+
+  it('a large calendar, today, stocks or focus widget falls back to its default size', () => {
+    for (const type of ['calendar', 'today', 'stocks', 'focus'] as const) {
+      expect(sanitizeWidgets([raw(type, {}, { size: 'large' })], settings)[0]!.size).toBe(WIDGET_DEFS[type].sizes[0])
+    }
+    expect(sanitizeWidgets([raw('calendar', {}, { size: 'large' })], settings)[0]!.size).toBe('small')
+  })
+
   it('stocks keeps at most 4 symbols', () => {
     const [w] = sanitizeWidgets([raw('stocks', { symbols: ['A', 'B', 'C', 'D', 'E'] })], settings)
     expect(w!.config).toEqual({ symbols: ['A', 'B', 'C', 'D'] })
