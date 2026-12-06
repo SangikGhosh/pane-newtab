@@ -17,6 +17,7 @@ import { CalendarWidget } from './calendar/CalendarWidget'
 import { TodayWidget } from './calendar/TodayWidget'
 import { ClockOptions } from './clock/ClockOptions'
 import { ClockWidget } from './clock/ClockWidget'
+import { TasksWidget } from './tasks/TasksWidget'
 
 export interface WidgetProps<T extends WidgetType> {
   widget: Extract<Widget, { type: T }>
@@ -39,7 +40,7 @@ export const REGISTRY: { [T in WidgetType]: WidgetEntry<T> } = {
   clock: { Component: ClockWidget, Options: ClockOptions, icon: Clock3 },
   calendar: { Component: CalendarWidget, icon: CalendarDays },
   today: { Component: TodayWidget, icon: CalendarCheck },
-  tasks: { Component: Empty, icon: ListChecks },
+  tasks: { Component: TasksWidget, icon: ListChecks },
   ask: { Component: Empty, icon: Sparkles },
   weather: { Component: Empty, icon: CloudSun },
   stocks: { Component: Empty, icon: TrendingUp },

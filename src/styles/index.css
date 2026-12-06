@@ -2322,3 +2322,138 @@ button {
   margin-top: calc(var(--u) * 4);
   font-size: calc(var(--u) * 8);
 }
+
+/* Tasks: sized from the widget's height, like the Calendar. */
+.tasks {
+  --u: 1cqh;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 7) calc(var(--u) * 8);
+  color: rgb(var(--ink) / 0.92);
+  font-size: calc(var(--u) * 8);
+}
+.tasks input:not([type='checkbox']) {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.tasks-head {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 4);
+}
+.tasks-title {
+  flex: 1;
+  color: rgb(var(--accent));
+  font-size: calc(var(--u) * 11);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tasks-count {
+  font-size: calc(var(--u) * 14);
+  font-weight: 700;
+  line-height: 1;
+}
+.tasks-clear {
+  color: rgb(var(--accent));
+  font-size: calc(var(--u) * 7);
+  font-weight: 600;
+}
+.tasks-list {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: max-content;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.tasks[data-size='medium'] .tasks-list {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, max-content);
+  grid-template-columns: 1fr 1fr;
+  column-gap: calc(var(--u) * 8);
+  overflow: hidden;
+}
+.tasks-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  min-width: 0;
+  padding-block: calc(var(--u) * 1.5);
+  border-bottom: 1px solid rgb(var(--ink) / 0.1);
+}
+.tasks-row[data-dragging] {
+  z-index: 1;
+  background: rgb(var(--glass) / 0.6);
+}
+.tasks-check {
+  flex: none;
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  margin: 0;
+  border: 1.5px solid rgb(var(--ink) / 0.45);
+  border-radius: 50%;
+  appearance: none;
+  cursor: pointer;
+}
+.tasks-check:checked {
+  background: rgb(var(--accent)) radial-gradient(circle, #fff 0 22%, transparent 24%);
+  border-color: rgb(var(--accent));
+}
+.tasks-check:focus-visible,
+.tasks-grip:focus-visible,
+.tasks-text:focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.9);
+  outline-offset: 1px;
+}
+.tasks-text,
+.tasks-row .tasks-input {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tasks-row[data-done] .tasks-text {
+  color: rgb(var(--ink) / 0.45);
+  text-decoration: line-through;
+}
+.tasks-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 8);
+  height: calc(var(--u) * 10);
+  color: rgb(var(--ink) / 0.4);
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.tasks-grip svg {
+  width: 100%;
+  height: 100%;
+}
+.tasks-row:hover .tasks-grip,
+.tasks-grip:focus-visible {
+  opacity: 1;
+}
+.tasks-more {
+  color: rgb(var(--ink) / 0.55);
+  font-size: calc(var(--u) * 7);
+}
+.tasks-add::placeholder {
+  color: rgb(var(--ink) / 0.5);
+}
+.tasks-add {
+  padding-top: calc(var(--u) * 2);
+}
