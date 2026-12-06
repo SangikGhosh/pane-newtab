@@ -23,13 +23,18 @@ export const useLayout = create<LayoutState>()((set) => ({
     }),
 }))
 
-export function sanitizeLayout(input: unknown, knownIds: Set<string>): Record<string, Placement> {
+/** Far more pages than any real board needs; a larger page index can only come from a corrupt or hand-edited backup. */
+export const MAX_PAGES = 100
+
+/** With `knownIds`, positions of any other id are dropped. */
+export function sanitizeLayout(input: unknown, knownIds?: Set<string>): Record<string, Placement> {
   const result: Record<string, Placement> = {}
   if (!input || typeof input !== 'object') return result
   for (const [id, value] of Object.entries(input)) {
-    if (!knownIds.has(id) || !value || typeof value !== 'object') continue
+    if ((knownIds && !knownIds.has(id)) || !value || typeof value !== 'object') continue
     const { page, dx, dy } = value as Record<string, unknown>
-    if (!Number.isInteger(page) || !Number.isInteger(dx) || !Number.isInteger(dy) || (page as number) < 0) continue
+    if (!Number.isInteger(page) || !Number.isInteger(dx) || !Number.isInteger(dy)) continue
+    if ((page as number) < 0 || (page as number) >= MAX_PAGES) continue
     result[id] = { page: page as number, dx: dx as number, dy: dy as number }
   }
   return result

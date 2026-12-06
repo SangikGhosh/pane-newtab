@@ -1,4 +1,5 @@
 import { clearBootSnapshot } from '../features/appearance/appearance'
+import { forgetToken } from '../features/widgets/calendar/google'
 import { isExtension } from '../lib/env'
 import { assetClearAll, assetDelete, assetKeys } from '../lib/idb'
 import { onExternalChange, storageClear, storageGet, storageSet } from '../lib/storage'
@@ -40,7 +41,8 @@ const apply: Record<Key, (value: unknown) => void> = {
   shortcuts: (value) => useShortcuts.setState({ shortcuts: sanitizeShortcuts(value) }),
   wallpapers: (value) => useWallpapers.setState({ user: sanitizeWallpapers(value) }),
   widgets: (value) => useWidgets.setState({ widgets: sanitizeWidgets(value, useSettings.getState().settings) }),
-  layout: (value) => useLayout.setState({ positions: sanitizeLayout(value, boardIds()) }),
+  // Positions of ids this tab doesn't know are kept: they may belong to an item another tab is adding or can still restore.
+  layout: (value) => useLayout.setState({ positions: sanitizeLayout(value) }),
 }
 
 const lastSynced: Partial<Record<Key, string>> = {}
@@ -61,7 +63,9 @@ function flush() {
   timer = undefined
   if (disabled || !pending.size) return
   const items: Record<string, unknown> = {}
-  for (const key of pending) {
+  // In KEYS order, so the board's items are written before the layout that places them.
+  for (const key of KEYS) {
+    if (!pending.has(key)) continue
     const value = read[key]()
     const json = serialize(value)
     if (json === lastSynced[key]) continue
@@ -142,10 +146,13 @@ export function flushNow(): void {
   flush()
 }
 
-/** Deletes stored images nothing refers to any more (cancelled uploads, removed items). */
+/** Deletes stored images and positions nothing refers to any more (cancelled uploads, removed items). */
 export async function collectGarbage(): Promise<void> {
   // Another open tab may hold images it hasn't saved yet: an icon in the editor, a removal that can still be undone.
   if (isExtension && (await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.TAB] })).length > 1) return
+  const ids = boardIds()
+  const { positions } = useLayout.getState()
+  if (Object.keys(positions).some((id) => !ids.has(id))) useLayout.setState({ positions: sanitizeLayout(positions, ids) })
   const icons = new Set(useShortcuts.getState().shortcuts.flatMap((s) => (s.icon?.kind === 'custom' ? [s.icon.assetId] : [])))
   const wallpapers = new Set(useWallpapers.getState().user.map((w) => w.id))
   for (const [store, keep] of [['icons', icons], ['wallpapers', wallpapers], ['thumbs', wallpapers]] as const) {
@@ -156,7 +163,7 @@ export async function collectGarbage(): Promise<void> {
 export async function eraseEverything(): Promise<void> {
   disabled = true
   window.clearTimeout(timer)
-  await Promise.all([storageClear(), assetClearAll()])
+  await Promise.all([storageClear(), assetClearAll(), forgetToken()])
   clearBootSnapshot()
   location.reload()
 }
