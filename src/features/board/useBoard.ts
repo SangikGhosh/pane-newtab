@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useBoardUI } from '../../state/board'
 import { ADD_ID, SEARCH_ID, useLayout } from '../../state/layout'
 import { useSettings, type Settings } from '../../state/settings'
 import { useShortcuts, type Shortcut } from '../../state/shortcuts'
@@ -93,6 +94,10 @@ export function useBoard() {
     if (fresh.length === 0) return
     useLayout.getState().setMany(Object.fromEntries(fresh.map((p) => [p.id, toPlacement(p.page, p.x, p.y, grid)])))
   }, [placed, positions, grid])
+
+  useEffect(() => {
+    useBoardUI.getState().publish({ grid, placed, view: element ? { element, metrics } : null })
+  }, [grid, placed, element, metrics])
 
   return { ref, element, grid, metrics, placed, pages: pageCount(placed), entries }
 }

@@ -1,9 +1,13 @@
-import { Copy, Expand, ExternalLink, Image, Pencil, Plus, Settings2, Shrink, Trash2 } from 'lucide-react'
+import { Copy, Expand, ExternalLink, Image, LayoutGrid, Pencil, Plus, Settings2, Shrink, Trash2 } from 'lucide-react'
+import { useBoardUI } from '../../state/board'
 import { useSettings } from '../../state/settings'
 import { useShortcuts, type Shortcut } from '../../state/shortcuts'
 import { toast, useUI, type MenuEntry } from '../../state/ui'
+import { cellUnder } from '../board/drag'
+import { anchor } from '../board/layout'
 import { navigate } from '../search/search'
 
+/** Removing keeps the shortcut's saved position, so Undo puts it back in the same spot. */
 export function removeShortcut(id: string): void {
   const removed = useShortcuts.getState().remove(id)
   if (!removed) return
@@ -26,7 +30,8 @@ export function shortcutMenu(shortcut: Shortcut): MenuEntry[] {
   ]
 }
 
-export function backgroundMenu(): MenuEntry[] {
+/** `point`: where the menu was opened, which the "Here" entries add at. */
+export function backgroundMenu(point?: { x: number; y: number }): MenuEntry[] {
   const ui = useUI.getState()
   const { settings, update } = useSettings.getState()
   const { simple } = settings.clock
@@ -36,11 +41,14 @@ export function backgroundMenu(): MenuEntry[] {
     icon: simple ? Shrink : Expand,
     onSelect: () => update('clock', { simple: !simple }),
   }
+  const { page, grid, view } = useBoardUI.getState()
+  const at = { page, ...(point && view ? cellUnder(point, view.element.getBoundingClientRect(), grid, view.metrics) : anchor(grid)) }
   const settingsEntry: MenuEntry = { label: 'Settings', icon: Settings2, onSelect: () => ui.openSettings() }
   if (simple) return [wallpaper, toggleSimple, 'separator', settingsEntry]
 
   return [
-    { label: 'Add Shortcut…', icon: Plus, onSelect: () => ui.openEditor({ mode: 'add' }) },
+    { label: 'Add Shortcut Here…', icon: Plus, onSelect: () => ui.openEditor({ mode: 'add', at }) },
+    { label: 'Add Widget Here…', icon: LayoutGrid, onSelect: () => ui.openGallery(at) },
     wallpaper,
     toggleSimple,
     'separator',

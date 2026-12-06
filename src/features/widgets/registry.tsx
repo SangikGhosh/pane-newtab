@@ -1,0 +1,47 @@
+import {
+  BatteryMedium,
+  CalendarCheck,
+  CalendarDays,
+  Clock3,
+  CloudSun,
+  Hourglass,
+  ListChecks,
+  Sparkles,
+  Timer,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react'
+import type { ComponentType } from 'react'
+import type { WidgetSize, Widget, WidgetType } from './defs'
+import { ClockOptions } from './clock/ClockOptions'
+import { ClockWidget } from './clock/ClockWidget'
+
+export interface WidgetProps<T extends WidgetType> {
+  widget: Extract<Widget, { type: T }>
+  size: WidgetSize
+  /** Drawn in the gallery or settings rather than on the board. */
+  preview?: boolean
+}
+
+interface WidgetEntry<T extends WidgetType> {
+  Component: ComponentType<WidgetProps<T>>
+  /** The body of Edit Widget…; a widget without one has no such entry. */
+  Options?: ComponentType<WidgetProps<T>>
+  icon: LucideIcon
+}
+
+/** Stands in for a widget that is not built yet: just the empty glass of its frame. */
+const Empty = () => null
+
+export const REGISTRY: { [T in WidgetType]: WidgetEntry<T> } = {
+  clock: { Component: ClockWidget, Options: ClockOptions, icon: Clock3 },
+  calendar: { Component: Empty, icon: CalendarDays },
+  today: { Component: Empty, icon: CalendarCheck },
+  tasks: { Component: Empty, icon: ListChecks },
+  ask: { Component: Empty, icon: Sparkles },
+  weather: { Component: Empty, icon: CloudSun },
+  stocks: { Component: Empty, icon: TrendingUp },
+  countdown: { Component: Empty, icon: Hourglass },
+  focus: { Component: Empty, icon: Timer },
+  battery: { Component: Empty, icon: BatteryMedium },
+}

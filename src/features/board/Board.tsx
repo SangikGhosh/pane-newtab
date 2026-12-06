@@ -22,8 +22,8 @@ import { useBoardUI } from '../../state/board'
 import { useLayout } from '../../state/layout'
 import { useShortcuts } from '../../state/shortcuts'
 import { useWidgets } from '../../state/widgets'
-import { ClockCell } from '../clock/ClockWidget'
 import { WIDGET_DEFS } from '../widgets/defs'
+import { WidgetView } from '../widgets/WidgetFrame'
 import {
   BoardKeyboardSensor,
   BoardPointerSensor,
@@ -296,7 +296,7 @@ export function Board() {
       }
       case 'widget': {
         const widget = widgetById.get(entry.id)
-        return widget?.type === 'clock' ? <ClockCell clockStyle={widget.config.style} size={widget.size} /> : null
+        return widget && <WidgetView widget={widget} />
       }
     }
   }
@@ -314,7 +314,7 @@ export function Board() {
     }
     if (entry.kind === 'widget') {
       const widget = widgetById.get(entry.id)
-      return widget?.type === 'clock' ? <ClockCell overlay className="tile-overlay" clockStyle={widget.config.style} size={widget.size} /> : null
+      return widget && <WidgetView widget={widget} />
     }
     return content(entry)
   }

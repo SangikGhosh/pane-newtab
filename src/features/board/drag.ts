@@ -100,6 +100,18 @@ export function gridOrigin(
   }
 }
 
+/** The cell of the page grid under a screen point, nearest cell when it lies in a margin or gap. */
+export function cellUnder(
+  point: { x: number; y: number },
+  board: { left: number; top: number; width: number; height: number },
+  grid: PageGrid,
+  m: Metrics,
+): { x: number; y: number } {
+  const o = gridOrigin(board, grid, m)
+  const clamp = (value: number, count: number) => Math.min(Math.max(Math.floor(value), 0), count - 1)
+  return { x: clamp((point.x - o.x) / m.pitchX, grid.cols), y: clamp((point.y - o.y) / m.pitchY, grid.rows) }
+}
+
 /** The click that ends a pointer drag must not open the link or press the button under it. */
 export function suppressNextClick(): void {
   const swallow = (event: Event) => {

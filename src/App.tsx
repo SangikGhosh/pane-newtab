@@ -7,6 +7,7 @@ import { NowPlaying } from './features/media/NowPlaying'
 import { SettingsButton } from './features/settings/SettingsButton'
 import { SettingsPanel, ShortcutEditor } from './features/settings/lazy'
 import { backgroundMenu, menuPoint } from './features/shortcuts/actions'
+import { WidgetOptions } from './features/widgets/WidgetOptions'
 import { WallpaperDropZone } from './features/wallpaper/DropZone'
 import { Wallpaper } from './features/wallpaper/Wallpaper'
 import { useSettings } from './state/settings'
@@ -33,7 +34,7 @@ export function App() {
     // Shift + right-click keeps the browser's own menu.
     if (event.shiftKey || (event.target as Element).closest('input, textarea, a, button')) return
     event.preventDefault()
-    useUI.getState().openMenu({ ...menuPoint(event), entries: backgroundMenu() })
+    useUI.getState().openMenu({ ...menuPoint(event), entries: backgroundMenu({ x: event.clientX, y: event.clientY }) })
   }
 
   return (
@@ -49,6 +50,7 @@ export function App() {
         {settingsNeeded && <SettingsPanel />}
         {editorNeeded && <ShortcutEditor />}
       </Suspense>
+      <WidgetOptions />
       <ContextMenu />
       <ToastHost />
       <WallpaperDropZone />

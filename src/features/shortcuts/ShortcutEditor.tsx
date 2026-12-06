@@ -4,6 +4,7 @@ import { assetPut } from '../../lib/idb'
 import { uid } from '../../lib/env'
 import { prepareIcon } from '../../lib/image'
 import { nameFromUrl, normalizeUrl } from '../../lib/url'
+import { placeOnBoard } from '../../state/board'
 import { useShortcuts, type ShortcutIcon } from '../../state/shortcuts'
 import { toast, useUI } from '../../state/ui'
 import { Dialog } from '../../ui/Dialog'
@@ -75,7 +76,7 @@ function EditorDialog() {
     const sameSite = origin === iconOrigin || icon?.kind === 'custom'
     const values = { url: normalized, title: title.trim() || suggestedTitle, icon: sameSite ? icon : undefined }
     if (existing) useShortcuts.getState().update(existing.id, values)
-    else useShortcuts.getState().add(values)
+    else placeOnBoard(useShortcuts.getState().add(values).id, { w: 1, h: 1 }, editor?.mode === 'add' ? editor.at : undefined)
     close()
   }
 

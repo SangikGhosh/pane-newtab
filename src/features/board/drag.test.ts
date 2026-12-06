@@ -4,6 +4,7 @@ import {
   BoardKeyboardSensor,
   BoardPointerSensor,
   cellKeyboardCoordinates,
+  cellUnder,
   edgeSide,
   EDGE_ZONE_PX,
   gridOrigin,
@@ -125,5 +126,20 @@ describe('gridOrigin', () => {
       x: 10 + BOARD_MARGIN.side + (1000 - BOARD_MARGIN.side * 2 - gridW) / 2,
       y: 20 + BOARD_MARGIN.top + (700 - BOARD_MARGIN.top - BOARD_MARGIN.bottom - gridH) / 2,
     })
+  })
+})
+
+describe('cellUnder', () => {
+  const board = { left: 0, top: 0, width: 1000, height: 700 }
+  const grid = { cols: 4, rows: 3 }
+  const origin = gridOrigin(board, grid, metrics)
+
+  it('is the cell containing the point', () => {
+    const point = { x: origin.x + metrics.pitchX * 2 + 3, y: origin.y + metrics.pitchY + metrics.cellH - 1 }
+    expect(cellUnder(point, board, grid, metrics)).toEqual({ x: 2, y: 1 })
+  })
+
+  it('clamps a point in the margin to the nearest cell', () => {
+    expect(cellUnder({ x: -50, y: 9999 }, board, grid, metrics)).toEqual({ x: 0, y: 2 })
   })
 })
