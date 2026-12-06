@@ -112,7 +112,6 @@ export function useLiquidGlass(
     if (!el || !enabled) return
     let pressed = false
     let built = ''
-    let builtAt = 0
     let timer = 0
     const update = () => {
       const width = el.offsetWidth
@@ -124,7 +123,6 @@ export function useLiquidGlass(
       const key = `${width} ${height} ${radius} ${pressed}`
       if (key === built) return
       built = key
-      builtAt = performance.now()
       // Small controls get a thinner, gentler lens, as in the original's icon button.
       const small = lens ? lens === 'small' : short < 80
       const depth = (small ? 5 : 10) / (pressed ? 0.7 : 1)
@@ -141,13 +139,12 @@ export function useLiquidGlass(
 
     el.classList.add('liquid')
     update()
-    // The lens stretches with the surface, so while its size animates the map is redrawn only every
-    // few frames (a new one costs the GPU a whole filter), and fits exactly once it settles.
+    // The lens stretches with the surface, so while its size animates the old map scales along and a
+    // new one is built only once the size settles (as DigitArt does). Swapping the filter mid-animation
+    // made the refraction step every few frames, and each new filter costs the GPU a whole pass.
     const onResize = () => {
       clearTimeout(timer)
-      const wait = builtAt + 50 - performance.now()
-      if (wait <= 0) update()
-      else timer = window.setTimeout(update, wait)
+      timer = window.setTimeout(update, 120)
     }
     const observer = new ResizeObserver(onResize)
     observer.observe(el)
