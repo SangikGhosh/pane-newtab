@@ -32,6 +32,29 @@ export function clampPage(page: number, count: number): number {
   return Math.min(Math.max(page, 0), count - 1)
 }
 
+export const WHEEL_THRESHOLD = 60
+const WHEEL_COOLDOWN_MS = 450
+const WHEEL_PAUSE_MS = 200
+
+export interface WheelState {
+  delta: number
+  last: number
+  flipped: boolean
+  lockedUntil: number
+}
+
+export const initialWheel: WheelState = { delta: 0, last: -Infinity, flipped: false, lockedUntil: 0 }
+
+/** A swipe flips at most one page: trackpad momentum keeps the same gesture alive until the wheel pauses. */
+export function wheelStep(state: WheelState, delta: number, time: number): { state: WheelState; flip: -1 | 0 | 1 } {
+  const fresh = time - state.last > WHEEL_PAUSE_MS
+  const next = { ...state, last: time, delta: fresh ? 0 : state.delta, flipped: fresh ? false : state.flipped }
+  if (next.flipped || time < next.lockedUntil) return { state: next, flip: 0 }
+  next.delta += delta
+  if (Math.abs(next.delta) < WHEEL_THRESHOLD) return { state: next, flip: 0 }
+  return { state: { ...next, delta: 0, flipped: true, lockedUntil: time + WHEEL_COOLDOWN_MS }, flip: next.delta > 0 ? 1 : -1 }
+}
+
 export function useBoard() {
   const settings = useSettings((s) => s.settings)
   const shortcuts = useShortcuts((s) => s.shortcuts)

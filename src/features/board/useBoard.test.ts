@@ -4,7 +4,7 @@ import type { Shortcut } from '../../state/shortcuts'
 import { newWidget } from '../../state/widgets'
 import { widgetSpan } from '../widgets/defs'
 import { boardMetrics } from './geometry'
-import { boardEntries, clampPage } from './useBoard'
+import { boardEntries, clampPage, initialWheel, wheelStep } from './useBoard'
 
 const metrics = boardMetrics(DEFAULT_SETTINGS.grid)
 const grid = { cols: 10, rows: 5 }
@@ -37,5 +37,26 @@ describe('clampPage', () => {
     expect(clampPage(5, 3)).toBe(2)
     expect(clampPage(-1, 3)).toBe(0)
     expect(clampPage(1, 3)).toBe(1)
+  })
+})
+
+describe('wheelStep', () => {
+  const swipe = (start: number, state = initialWheel) => {
+    let flips = 0
+    for (let t = start; t < start + 1200; t += 16) {
+      const step = wheelStep(state, 4, t)
+      state = step.state
+      flips += Math.abs(step.flip)
+    }
+    return { flips, state }
+  }
+
+  it('flips once per swipe, however long its momentum lasts', () => {
+    expect(swipe(0).flips).toBe(1)
+  })
+
+  it('flips again after a pause of 200 ms or more', () => {
+    const first = swipe(0)
+    expect(swipe(1200 + 16 + 200, first.state).flips).toBe(1)
   })
 })

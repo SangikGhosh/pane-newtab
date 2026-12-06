@@ -9,11 +9,8 @@ import { ClockCell } from '../clock/ClockWidget'
 import { BOARD_MARGIN } from './geometry'
 import { AddItem, SearchItem, ShortcutItem } from './items'
 import { PageDots } from './PageDots'
-import { clampPage, useBoard, type BoardEntry } from './useBoard'
+import { clampPage, initialWheel, useBoard, wheelStep, type BoardEntry } from './useBoard'
 import type { Placed } from './layout'
-
-const WHEEL_THRESHOLD = 60
-const WHEEL_COOLDOWN_MS = 450
 
 const presence = {
   initial: { opacity: 0, scale: 0.8 },
@@ -32,7 +29,7 @@ export function Board() {
   const shortcuts = useShortcuts((s) => s.shortcuts)
   const widgets = useWidgets((s) => s.widgets)
   const page = clampPage(storedPage, pages)
-  const wheel = useRef({ delta: 0, last: 0, lockedUntil: 0 })
+  const wheel = useRef(initialWheel)
 
   useEffect(() => {
     if (page !== storedPage) setPage(page)
@@ -50,16 +47,10 @@ export function Board() {
 
   const onWheel = (event: WheelEvent) => {
     const delta = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX
-    const state = wheel.current
-    if (!delta || event.timeStamp < state.lockedUntil) return
-    // A pause between gestures starts a fresh count.
-    if (event.timeStamp - state.last > 200) state.delta = 0
-    state.last = event.timeStamp
-    state.delta += delta
-    if (Math.abs(state.delta) < WHEEL_THRESHOLD) return
-    setPage(clampPage(page + Math.sign(state.delta), pages))
-    state.delta = 0
-    state.lockedUntil = event.timeStamp + WHEEL_COOLDOWN_MS
+    if (!delta) return
+    const { state, flip } = wheelStep(wheel.current, delta, event.timeStamp)
+    wheel.current = state
+    if (flip) setPage(clampPage(page + flip, pages))
   }
 
   const shortcutById = new Map(shortcuts.map((s) => [s.id, s]))
@@ -102,7 +93,7 @@ export function Board() {
 
   return (
     <section ref={ref} className="board" aria-label="Board" onWheel={onWheel}>
-      <m.div className="board-track" animate={{ x: `${-page * 100}%` }} transition={spring.panel} initial={false}>
+      <m.div className="board-track" animate={{ x: `${-page * 100}%` }} transition={spring.default} initial={false}>
         {Array.from({ length: pages }, (_, index) => (
           <ul
             key={index}
