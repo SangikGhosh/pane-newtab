@@ -1,6 +1,6 @@
 # Pane — New Tab
 
-A calm, private Chrome new tab: your wallpaper, a Spotlight-style search bar, the sites you use and what's playing in your other tabs, rendered in a Liquid Glass–inspired material. Everything runs and is stored on your device; there is no backend, account, analytics or remote code.
+A calm, private Chrome new tab: your wallpaper, a Spotlight-style search bar, the sites you use, a free-floating board of widgets and what's playing in your other tabs, rendered in a Liquid Glass–inspired material. Everything runs and is stored on your device; there is no backend, account, analytics or remote code.
 
 ## Install
 
@@ -16,7 +16,7 @@ npm run build
 3. Click **Load unpacked** and choose the `dist` folder.
 4. Open a new tab. Chrome asks once whether to keep the new tab page; choose **Keep it**.
 
-**Upgrading from a build without the board:** the new build has a different extension ID, because the manifest now carries a fixed `key` (so the Google Calendar redirect URI never changes), so Chrome starts it empty. Before loading it, open **Settings → Advanced** in the old build and export a backup with images. After loading the new build, import that backup; your shortcuts, clock and wallpapers come across and are arranged on the board as they were.
+**Upgrading from a build without the board:** export a backup once, first. Open **Settings → Advanced** in the old build and export a backup with images, load the new build, then import that backup. This build has a fixed extension ID, because the manifest carries a `key` (so the Google Calendar redirect URI never changes), so Chrome treats it as a new extension with empty storage. Your shortcuts, clock and wallpapers come across and are arranged on the board as they were.
 
 **Google Calendar** (optional): the Calendar and Today widgets can show your events once you connect your own Google OAuth client; follow [docs/google-calendar-setup.md](docs/google-calendar-setup.md). The client ID stays in `chrome.storage.local` and the token in `chrome.storage.session`, neither included in a backup.
 
@@ -31,13 +31,36 @@ After changing the source, run `npm run build` again and click the reload icon o
 | Search | Type anywhere, or press `/` or `⌘K` / `Ctrl+K`. Addresses open directly; anything else uses the browser's default search engine, or the one picked in **Settings → Search → Search engine** (Google, Bing, DuckDuckGo, Brave, Ecosia, Startpage, Perplexity, Kagi, or any address with `%s`). `⌘`/`Ctrl` + `Enter` opens a new tab. |
 | Add a shortcut | Click **+**, paste a URL. The name and icon are filled in automatically. |
 | Edit, remove | Right-click a shortcut (or press the context-menu key). Removing can be undone from the toast. |
-| Reorder | Drag a shortcut, or focus it and press `Space`, the arrow keys, then `Space`. |
+| The board | Everything on the page floats on a board: the search bar, shortcuts, the Add tile and widgets can all be dragged. Items snap to an invisible grid and settle into the nearest free spot. The board has iPad-style pages: swipe or scroll to flip, use the dots, or press `PageUp` / `PageDown`; arrow keys on a focused item step it one cell and flip the page at an edge. Focus an item and press `Space`, the arrow keys, then `Space` to move it from the keyboard. **Settings → Layout** has **Tidy Up** and **Reset Layout** (both can be undone) and the icon size, spacing and label options. |
+| Widgets | Right-click the background and choose **Add Widget Here…**, or use **Settings → Widgets → Add a Widget**. Right-click a widget to resize, edit or remove it. Sizes are in cells, wide by high; the first size is the default. See the list below. |
 | Wallpaper | Drop an image anywhere on the page, or use **Settings → Wallpaper**. **Browse Online** searches Unsplash or Pexels; choosing a photo downloads it at 4K and applies it. |
-| Clock | Right-click the background and choose **Add Clock…**, or use **Settings → Clock**. The clock sits in the shortcut grid like a home-screen widget, covering 2 × 2 cells (4 × 2 for wide styles), and can be dragged among the shortcuts. Pick one of 16 styles: a lock-screen clock with glass digits, iOS-style analog and digital faces, a world clock, soft neumorphic faces, and Material-style dot-matrix, capsule and cookie faces. Right-click the clock to change or remove it. The Lock Screen clock comes in three sizes, Small (2 × 1), Medium (4 × 2) and Large (6 × 3, with the full date): choose one from its right-click menu or **Settings → Clock → Size**, or drag the grip that appears at its corner on hover. The grid keeps a row of shortcuts in view under a large clock. |
-| Simple mode | **Settings → Clock → Simple**, or **Simple Mode** in the background menu. Only the wallpaper and a large clock show: Lock Screen, Rounded (both tinted with the wallpaper's colour), Liquid Glass (frosted stencil digits), Flip or Embossed. Lock Screen can add a row of round widgets: this month, two world clocks and rings for how much of today, this week and this year has passed, all worked out on the device. Choose the digits' font: Pane Rounded or Pane Stencil (both drawn by Pane, so they look the same everywhere), SF Pro (the installed copy on Apple devices, Inter elsewhere, since SF Pro can't be bundled), Outfit, Manrope, Space Grotesk, Fraunces, JetBrains Mono or Bebas Neue, or keep each style's default. Glass digits ripple and refract the wallpaper like the other glass surfaces. The settings button appears when you point at its corner. |
+| Simple mode | **Settings → Widgets → Simple**, or **Simple Mode** in the background menu. Only the wallpaper and a large clock show: Lock Screen, Rounded (both tinted with the wallpaper's colour), Liquid Glass (frosted stencil digits), Flip or Embossed. Lock Screen can add a row of round widgets: this month, two world clocks and rings for how much of today, this week and this year has passed, all worked out on the device. Choose the digits' font: Pane Rounded or Pane Stencil (both drawn by Pane, so they look the same everywhere), SF Pro (the installed copy on Apple devices, Inter elsewhere, since SF Pro can't be bundled), Outfit, Manrope, Space Grotesk, Fraunces, JetBrains Mono or Bebas Neue, or keep each style's default. Glass digits ripple and refract the wallpaper like the other glass surfaces. The settings button appears when you point at its corner. |
 | Now Playing | While a tab plays audio or video, a player shows its artwork, title, artist and progress, with play/pause, previous/next (or 10-second jumps for videos without tracks), seeking on the bar (click, drag or arrow keys) and mute. It appears in one of six places (top or bottom; left, center or right; **Settings → Now Playing**, or drag it and it snaps to the nearest place), in a **Full** or **Compact** style (compact unfolds into the full player while pointed at). Click the artwork or title to go to the tab; with several tabs playing, the list button switches between them. After a pause it stays for a minute so you can resume, longer while pointed at. Right-click it for more, such as hiding it until the next track. The first time something plays, Pane offers it in place: choose **Allow…** to give it access to your tabs. |
 | Settings | The button in the bottom-right corner, or right-click the background. Double-click any slider to reset it. |
 | Browser menu | `Shift` + right-click. |
+
+### Widgets
+
+| Widget | Sizes (wide × high cells) | What it does |
+| --- | --- | --- |
+| Clock | Medium, Small, Large (cell counts depend on the style) | 16 styles: a lock-screen clock with glass digits, iOS-style analog and digital faces, a world clock, soft neumorphic faces, and Material-style dot-matrix, capsule and cookie faces. Add as many as you like. **Settings → Widgets** sets 24-hour time, seconds and the style and size for new clocks. |
+| Calendar | Small 2 × 2, Medium 4 × 2 | A month view with your Google Calendar events. |
+| Today | Small 2 × 2, Medium 4 × 2 | Today's date and your upcoming Google Calendar events. |
+| Tasks | Small 2 × 2, Medium 4 × 2, Large 4 × 4 | A titled checklist kept on the device. |
+| Ask AI | Medium 4 × 1, Large 4 × 2 | A question box that opens ChatGPT, Gemini, Claude, Perplexity, Grok, Copilot or DeepSeek; where a service takes no question in its address, the question is copied for you to paste. |
+| Weather | Small 2 × 2, Medium 4 × 2, Large 4 × 4 | Current conditions and forecast for a place you search, from [Open-Meteo](https://open-meteo.com/); °C or °F in **Settings → Widgets**. |
+| Stocks | Small 2 × 2, Medium 4 × 2 | Up to four symbols with price and change, from Yahoo Finance. Needs the optional Yahoo Finance access. |
+| Countdown | Small 2 × 2, Medium 4 × 2 | A titled countdown in days (or hours on the day) to a date, with an optional time. |
+| Focus Timer | Small 2 × 2, Medium 4 × 2 | A focus and break timer with minutes you choose (25 and 5 by default). |
+| Battery | Small 2 × 2 | Charge level and charging state. Offered only on devices with a battery. |
+| Music | Small 2 × 2, Medium 4 × 2 | What is playing in your tabs, with controls; when nothing plays it shows the last track and reopens it. Always visible. |
+
+### Connections
+
+**Settings → Widgets → Connections** manages the two services that need permission:
+
+- **Google Calendar** uses your own OAuth client with read-only access ([setup](docs/google-calendar-setup.md)); it powers Calendar and Today.
+- **Stocks (Yahoo Finance)** asks for access to `query1.finance.yahoo.com` only when you choose **Allow…**.
 
 ## Permissions
 
@@ -47,10 +70,13 @@ After changing the source, run `npm run build` again and click the reload icon o
 | `unlimitedStorage` | Lets IndexedDB hold full-resolution wallpapers, including 4K images. |
 | `favicon` | Reads Chrome's local favicon cache, so most icons need no network request. |
 | `search` | Sends queries to the user's default search engine (`chrome.search.query`). |
+| `identity` | Signs in to Google Calendar with your own OAuth client (`chrome.identity`). |
 | `scripting` | Adds the Now Playing scripts to pages, once access to sites is given. |
 | Access to sites (optional) | Asked for only when Now Playing is turned on. Lets Pane see what's playing in your tabs and control it, and read the artwork's colour. Chrome describes it as reading and changing data on all websites; the scripts read only media state and send it only to Pane's own open tabs. **Remove Access to Tabs** in Settings gives it back. |
 
-Pane makes network requests only for site icons (to your shortcut sites, and to the search engines' sites while the custom engine picker is open) and, when you use **Browse Online**, to the Unsplash or Pexels API and image servers. Both APIs allow cross-origin requests, so no host permissions are needed. With Now Playing on, Pane also loads the playing track's artwork.
+Pane makes network requests only for site icons (to your shortcut sites, and to the search engines' sites while the custom engine picker is open), when you use **Browse Online**, to the Unsplash or Pexels API and image servers, and for the widgets you add: Open-Meteo for Weather, Yahoo Finance for Stocks (once allowed) and the Google Calendar API. With Now Playing on, Pane also loads the playing track's artwork.
+
+There is no server. Weather, quotes and calendar data are cached locally in `chrome.storage.local` and shown when a refresh fails. The Google client ID and token, like the online photo keys, are never in a backup.
 
 ### Online wallpapers
 
@@ -131,6 +157,8 @@ src/
     wallpaper/             renderer, uploads, drag-and-drop, Unsplash / Pexels browser
     search/                search bar and navigation
     media/                 Now Playing: media sessions in other tabs, the player
+    board/                 free-floating paged board: grid, drag, pages, tidy up
+    widgets/               widget definitions and the widget set (calendar, tasks, weather, stocks, ...)
     clock/                 widget faces (SVG), simple-mode clocks, digit fonts and drawing, time and time-zone helpers
     shortcuts/             grid, tiles, icon resolution, editor
     settings/              lazily loaded panel and sections
