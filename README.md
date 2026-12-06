@@ -31,7 +31,7 @@ After changing the source, run `npm run build` again and click the reload icon o
 | Search | Type anywhere, or press `/` or `⌘K` / `Ctrl+K`. Addresses open directly; anything else uses the browser's default search engine, or the one picked in **Settings → Search → Search engine** (Google, Bing, DuckDuckGo, Brave, Ecosia, Startpage, Perplexity, Kagi, or any address with `%s`). `⌘`/`Ctrl` + `Enter` opens a new tab. |
 | Add a shortcut | Click **+**, paste a URL. The name and icon are filled in automatically. |
 | Edit, remove | Right-click a shortcut (or press the context-menu key). Removing can be undone from the toast. |
-| The board | Everything on the page floats on a board: the search bar, shortcuts, the Add tile and widgets can all be dragged. Items snap to an invisible grid and settle into the nearest free spot. The board has iPad-style pages: swipe or scroll to flip, use the dots, or press `PageUp` / `PageDown`; arrow keys on a focused item step it one cell and flip the page at an edge. Focus an item and press `Space`, the arrow keys, then `Space` to move it from the keyboard. **Settings → Layout** has **Tidy Up** and **Reset Layout** (both can be undone) and the icon size, spacing and label options. |
+| The board | Everything on the page floats on a board: the search bar, shortcuts, the Add tile and widgets can all be dragged. Items snap to an invisible grid and settle into the nearest free spot. The board has iPad-style pages: swipe sideways on a trackpad or `Shift` + scroll to flip, use the dots, or press `PageUp` / `PageDown`. To move an item from the keyboard, focus it and press `Space` to pick it up, then the arrow keys to step it one cell (stepping past the side of a page carries it onto the page beside it), and `Space` again to drop it or `Escape` to cancel. **Settings → Layout** has **Tidy Up** and **Reset Layout** (both can be undone) and the icon size, spacing and label options. |
 | Widgets | Right-click the background and choose **Add Widget Here…**, or use **Settings → Widgets → Add a Widget**. Right-click a widget to resize, edit or remove it. Sizes are in cells, wide by high; the first size is the default. See the list below. |
 | Wallpaper | Drop an image anywhere on the page, or use **Settings → Wallpaper**. **Browse Online** searches Unsplash or Pexels; choosing a photo downloads it at 4K and applies it. |
 | Simple mode | **Settings → Widgets → Simple**, or **Simple Mode** in the background menu. Only the wallpaper and a large clock show: Lock Screen, Rounded (both tinted with the wallpaper's colour), Liquid Glass (frosted stencil digits), Flip or Embossed. Lock Screen can add a row of round widgets: this month, two world clocks and rings for how much of today, this week and this year has passed, all worked out on the device. Choose the digits' font: Pane Rounded or Pane Stencil (both drawn by Pane, so they look the same everywhere), SF Pro (the installed copy on Apple devices, Inter elsewhere, since SF Pro can't be bundled), Outfit, Manrope, Space Grotesk, Fraunces, JetBrains Mono or Bebas Neue, or keep each style's default. Glass digits ripple and refract the wallpaper like the other glass surfaces. The settings button appears when you point at its corner. |
@@ -44,8 +44,8 @@ After changing the source, run `npm run build` again and click the reload icon o
 | Widget | Sizes (wide × high cells) | What it does |
 | --- | --- | --- |
 | Clock | Medium, Small, Large (cell counts depend on the style) | 16 styles: a lock-screen clock with glass digits, iOS-style analog and digital faces, a world clock, soft neumorphic faces, and Material-style dot-matrix, capsule and cookie faces. Add as many as you like. **Settings → Widgets** sets 24-hour time, seconds and the style and size for new clocks. |
-| Calendar | Small 2 × 2, Medium 4 × 2 | A month view with your Google Calendar events. |
-| Today | Small 2 × 2, Medium 4 × 2 | Today's date and your upcoming Google Calendar events. |
+| Calendar | Small 2 × 2, Medium 4 × 2 | A month view. Medium adds today's weekday and date. With Google Calendar connected, days with events are marked, and Medium lists up to two of today's events. |
+| Today | Small 2 × 2, Medium 4 × 2 | Today's weekday and date. Medium adds up to two of today's events that haven't ended yet when Google Calendar is connected, and the month and year when it isn't. |
 | Tasks | Small 2 × 2, Medium 4 × 2, Large 4 × 4 | A titled checklist kept on the device. |
 | Ask AI | Medium 4 × 1, Large 4 × 2 | A question box that opens ChatGPT, Gemini, Claude, Perplexity, Grok, Copilot or DeepSeek; where a service takes no question in its address, the question is copied for you to paste. |
 | Weather | Small 2 × 2, Medium 4 × 2, Large 4 × 4 | Current conditions and forecast for a place you search, from [Open-Meteo](https://open-meteo.com/); °C or °F in **Settings → Widgets**. |
@@ -60,7 +60,7 @@ After changing the source, run `npm run build` again and click the reload icon o
 **Settings → Widgets → Connections** manages the two services that need permission:
 
 - **Google Calendar** uses your own OAuth client with read-only access ([setup](docs/google-calendar-setup.md)); it powers Calendar and Today.
-- **Stocks (Yahoo Finance)** asks for access to `query1.finance.yahoo.com` only when you choose **Allow…**.
+- **Stocks (Yahoo Finance)** asks for access to `query1.finance.yahoo.com` when you add a Stocks widget or choose **Allow…**.
 
 ## Permissions
 
@@ -68,13 +68,13 @@ After changing the source, run `npm run build` again and click the reload icon o
 | --- | --- |
 | `storage` | Settings, shortcut list and wallpaper metadata (`chrome.storage.local`). |
 | `unlimitedStorage` | Lets IndexedDB hold full-resolution wallpapers, including 4K images. |
-| `favicon` | Reads Chrome's local favicon cache, so most icons need no network request. |
+| `favicon` | Reads Chrome's local favicon cache, for Now Playing's tab icons and for shortcuts whose icon can't be found at a sharp size online. |
 | `search` | Sends queries to the user's default search engine (`chrome.search.query`). |
 | `identity` | Signs in to Google Calendar with your own OAuth client (`chrome.identity`). |
 | `scripting` | Adds the Now Playing scripts to pages, once access to sites is given. |
 | Access to sites (optional) | Asked for only when Now Playing is turned on. Lets Pane see what's playing in your tabs and control it, and read the artwork's colour. Chrome describes it as reading and changing data on all websites; the scripts read only media state and send it only to Pane's own open tabs. **Remove Access to Tabs** in Settings gives it back. |
 
-Pane makes network requests only for site icons (to your shortcut sites, and to the search engines' sites while the custom engine picker is open), when you use **Browse Online**, to the Unsplash or Pexels API and image servers, and for the widgets you add: Open-Meteo for Weather, Yahoo Finance for Stocks (once allowed) and the Google Calendar API. With Now Playing on, Pane also loads the playing track's artwork.
+Pane makes network requests only for site icons, when you use **Browse Online**, and for widgets. Site icons come from your shortcut sites (and the search engines' sites while the custom engine picker is open); when a site has no large icon of its own, Pane asks Google's favicon service (`t3.gstatic.com`), which receives the site's address. Browse Online uses the Unsplash or Pexels API and image servers. The widgets use Open-Meteo for Weather, Yahoo Finance for Stocks (once allowed), Google sign-in (`accounts.google.com`) and the Google Calendar API for Calendar and Today once you connect Google Calendar, and Google's favicon service for the Ask AI providers' logos, including in the widget gallery (it receives only the providers' addresses). With Now Playing on, Pane also loads the playing track's artwork.
 
 There is no server. Weather, quotes and calendar data are cached locally in `chrome.storage.local` and shown when a refresh fails. The Google client ID and token, like the online photo keys, are never in a backup.
 
