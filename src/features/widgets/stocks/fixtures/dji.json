@@ -1,0 +1,29 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "USD",
+          "symbol": "^DJI",
+          "exchangeName": "DJI",
+          "instrumentType": "INDEX",
+          "regularMarketTime": 1765054800,
+          "gmtoffset": -18000,
+          "timezone": "EST",
+          "regularMarketPrice": 44910.65,
+          "chartPreviousClose": 44765.2,
+          "longName": "Dow Jones Industrial Average",
+          "shortName": "Dow Jones Industrial Average",
+          "currentTradingPeriod": {
+            "pre": { "start": 1765011600, "end": 1765031400, "timezone": "EST", "gmtoffset": -18000 },
+            "regular": { "start": 1765031400, "end": 1765054800, "timezone": "EST", "gmtoffset": -18000 },
+            "post": { "start": 1765054800, "end": 1765069200, "timezone": "EST", "gmtoffset": -18000 }
+          }
+        },
+        "timestamp": [1765031400, 1765031700, 1765032000, 1765032300, 1765032600, 1765032900],
+        "indicators": { "quote": [{ "close": [44790.1, 44821.7, null, 44880.3, 44902.5, 44910.65] }] }
+      }
+    ],
+    "error": null
+  }
+}

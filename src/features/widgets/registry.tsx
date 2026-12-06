@@ -24,6 +24,8 @@ import { CountdownOptions } from './countdown/CountdownOptions'
 import { CountdownWidget } from './countdown/CountdownWidget'
 import { FocusOptions } from './focus/FocusOptions'
 import { FocusWidget } from './focus/FocusWidget'
+import { StocksOptions } from './stocks/StocksOptions'
+import { StocksWidget } from './stocks/StocksWidget'
 import { TasksWidget } from './tasks/TasksWidget'
 import { WeatherOptions } from './weather/WeatherOptions'
 import { WeatherWidget } from './weather/WeatherWidget'
@@ -42,9 +44,6 @@ interface WidgetEntry<T extends WidgetType> {
   icon: LucideIcon
 }
 
-/** Stands in for a widget that is not built yet: just the empty glass of its frame. */
-const Empty = () => null
-
 export const REGISTRY: { [T in WidgetType]: WidgetEntry<T> } = {
   clock: { Component: ClockWidget, Options: ClockOptions, icon: Clock3 },
   calendar: { Component: CalendarWidget, icon: CalendarDays },
@@ -52,7 +51,7 @@ export const REGISTRY: { [T in WidgetType]: WidgetEntry<T> } = {
   tasks: { Component: TasksWidget, icon: ListChecks },
   ask: { Component: AskWidget, Options: AskOptions, icon: Sparkles },
   weather: { Component: WeatherWidget, Options: WeatherOptions, icon: CloudSun },
-  stocks: { Component: Empty, icon: TrendingUp },
+  stocks: { Component: StocksWidget, Options: StocksOptions, icon: TrendingUp },
   countdown: { Component: CountdownWidget, Options: CountdownOptions, icon: Hourglass },
   focus: { Component: FocusWidget, Options: FocusOptions, icon: Timer },
   battery: { Component: BatteryWidget, icon: BatteryMedium },

@@ -1,0 +1,9 @@
+{
+  "quotes": [
+    { "exchange": "NMS", "shortname": "Apple Inc.", "quoteType": "EQUITY", "symbol": "AAPL", "longname": "Apple Inc.", "exchDisp": "NASDAQ", "isYahooFinance": true },
+    { "exchange": "MEX", "shortname": "APPLE INC", "quoteType": "EQUITY", "symbol": "AAPL.MX", "exchDisp": "Mexico", "isYahooFinance": true },
+    { "exchange": "NYQ", "shortname": "Apple Hospitality REIT, Inc.", "quoteType": "EQUITY", "symbol": "APLE", "longname": "Apple Hospitality REIT, Inc.", "exchDisp": "NYSE", "isYahooFinance": true },
+    { "exchange": "NMS", "shortname": "Not a Yahoo symbol", "quoteType": "EQUITY", "symbol": "XX", "isYahooFinance": false }
+  ],
+  "news": []
+}

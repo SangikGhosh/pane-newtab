@@ -1,0 +1,29 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "USD",
+          "symbol": "AAPL",
+          "exchangeName": "NMS",
+          "instrumentType": "EQUITY",
+          "regularMarketTime": 1765036000,
+          "gmtoffset": -18000,
+          "timezone": "EST",
+          "regularMarketPrice": 271.4,
+          "chartPreviousClose": 273.9,
+          "longName": "Apple Inc.",
+          "shortName": "Apple Inc.",
+          "currentTradingPeriod": {
+            "pre": { "start": 1765011600, "end": 1765031400, "timezone": "EST", "gmtoffset": -18000 },
+            "regular": { "start": 1765031400, "end": 1765054800, "timezone": "EST", "gmtoffset": -18000 },
+            "post": { "start": 1765054800, "end": 1765069200, "timezone": "EST", "gmtoffset": -18000 }
+          }
+        },
+        "timestamp": [1765031400, 1765031700, 1765032000, 1765032300, 1765032600, 1765032900],
+        "indicators": { "quote": [{ "close": [273.5, 272.8, null, 272.1, 271.9, 271.4] }] }
+      }
+    ],
+    "error": null
+  }
+}
