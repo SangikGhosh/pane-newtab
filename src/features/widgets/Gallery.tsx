@@ -11,7 +11,7 @@ import { newWidget } from '../../state/widgets'
 import { gridOrigin } from '../board/drag'
 import { boardMetrics } from '../board/geometry'
 import { addWidget } from './actions'
-import { hasBattery, type BatteryReading } from './battery'
+import { hasBattery, type BatteryReading } from './battery/battery'
 import { WIDGET_DEFS, widgetSpan, type WidgetType } from './defs'
 import { REGISTRY, type WidgetProps } from './registry'
 
