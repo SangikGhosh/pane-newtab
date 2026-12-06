@@ -25,6 +25,8 @@ import { CountdownWidget } from './countdown/CountdownWidget'
 import { FocusOptions } from './focus/FocusOptions'
 import { FocusWidget } from './focus/FocusWidget'
 import { TasksWidget } from './tasks/TasksWidget'
+import { WeatherOptions } from './weather/WeatherOptions'
+import { WeatherWidget } from './weather/WeatherWidget'
 
 export interface WidgetProps<T extends WidgetType> {
   widget: Extract<Widget, { type: T }>
@@ -49,7 +51,7 @@ export const REGISTRY: { [T in WidgetType]: WidgetEntry<T> } = {
   today: { Component: TodayWidget, icon: CalendarCheck },
   tasks: { Component: TasksWidget, icon: ListChecks },
   ask: { Component: AskWidget, Options: AskOptions, icon: Sparkles },
-  weather: { Component: Empty, icon: CloudSun },
+  weather: { Component: WeatherWidget, Options: WeatherOptions, icon: CloudSun },
   stocks: { Component: Empty, icon: TrendingUp },
   countdown: { Component: CountdownWidget, Options: CountdownOptions, icon: Hourglass },
   focus: { Component: FocusWidget, Options: FocusOptions, icon: Timer },
