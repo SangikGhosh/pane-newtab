@@ -16,7 +16,26 @@ async function readCache<T>(key: string): Promise<Entry<T> | null> {
   return entry && typeof entry.at === 'number' ? entry : null
 }
 
-/** Cached data while it is younger than `maxAgeMs`; otherwise a fresh load, falling back to the old data if that fails. */
+interface Failure {
+  at: number
+  failures: number
+}
+
+const failKey = (key: string) => `cache:${key}:failed`
+
+/** Wait after the given number of failures in a row: a minute, doubling, up to fifteen. */
+export const nextRetry = (failures: number): number =>
+  Math.min(RETRY_MAX_MS, RETRY_MIN_MS * 2 ** Math.max(0, failures - 1))
+
+async function readFailure(key: string): Promise<Failure | null> {
+  const value = (await storageGet([failKey(key)]))[failKey(key)] as Failure | null | undefined
+  return value && typeof value.at === 'number' && typeof value.failures === 'number' ? value : null
+}
+
+/**
+ * Cached data while it is younger than `maxAgeMs`; otherwise a fresh load, falling back to the old data if that fails.
+ * Failures are stored with the cache, so no tab loads again before the backoff has passed.
+ */
 export async function cached<T>(
   key: string,
   maxAgeMs: number,
@@ -25,19 +44,21 @@ export async function cached<T>(
 ): Promise<{ data: T; at: number; stale: boolean }> {
   const entry = await readCache<T>(key)
   if (entry && now - entry.at < maxAgeMs) return { ...entry, stale: false }
+  const failure = await readFailure(key)
+  if (failure && now < failure.at + nextRetry(failure.failures)) {
+    if (entry) return { ...entry, stale: true }
+    throw new Error('Could not load')
+  }
   try {
     const data = await load()
-    await storageSet({ [cacheKey(key)]: { data, at: now } })
+    await storageSet({ [cacheKey(key)]: { data, at: now }, [failKey(key)]: null })
     return { data, at: now, stale: false }
   } catch (error) {
+    await storageSet({ [failKey(key)]: { at: now, failures: (failure?.failures ?? 0) + 1 } })
     if (entry) return { ...entry, stale: true }
     throw error
   }
 }
-
-/** Wait after the given number of failures in a row: a minute, doubling, up to fifteen. */
-export const nextRetry = (failures: number): number =>
-  Math.min(RETRY_MAX_MS, RETRY_MIN_MS * 2 ** Math.max(0, failures - 1))
 
 /**
  * Shows the cache at once, then keeps the data fresh while the tab is visible.
@@ -58,11 +79,13 @@ export function useRemote<T>(key: string | null, maxAgeMs: number, load: () => P
     let cancelled = false
     let failures = 0
     let timer = 0
+    let retryAt = 0
 
     const refresh = async () => {
+      if (cancelled) return
       window.clearTimeout(timer)
       if (document.hidden) return
-      setState((s) => ({ ...s, loading: true }))
+      setState((s) => (s.data === null ? { ...s, loading: true } : s))
       let wait: number
       try {
         const result = await cached(key, maxAgeMs, () => loadRef.current())
@@ -76,6 +99,8 @@ export function useRemote<T>(key: string | null, maxAgeMs: number, load: () => P
         setState((s) => ({ ...s, error: error instanceof Error ? error.message : 'Could not load', loading: false }))
         wait = nextRetry(failures)
       }
+      window.clearTimeout(timer)
+      retryAt = Date.now() + wait
       timer = window.setTimeout(refresh, wait)
     }
 
@@ -84,7 +109,7 @@ export function useRemote<T>(key: string | null, maxAgeMs: number, load: () => P
       if (entry && !cancelled) setState((s) => (s.data === null ? { ...s, data: entry.data, at: entry.at } : s))
     })
     void refresh()
-    const onVisible = () => !document.hidden && void refresh()
+    const onVisible = () => !document.hidden && Date.now() >= retryAt && void refresh()
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       cancelled = true

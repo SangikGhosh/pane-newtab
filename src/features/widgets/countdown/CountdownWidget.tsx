@@ -17,7 +17,7 @@ export function CountdownWidget({ widget, size }: WidgetProps<'countdown'>) {
       : result.kind === 'future'
         ? result.days === 1 ? 'day' : 'days'
         : result.kind === 'past'
-          ? 'days ago'
+          ? `${result.days === 1 ? 'day' : 'days'} ago`
           : ''
   const spoken =
     result.hours !== undefined ? `${plural(result.hours, 'hour')} left` : result.kind === 'today' ? 'Today' : `${plural(result.days, 'day')}${result.kind === 'past' ? ' ago' : ''}`

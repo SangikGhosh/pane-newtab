@@ -18,11 +18,11 @@ export function FocusOptions({ widget }: WidgetProps<'focus'>) {
       <div className="flex gap-3">
         <label className="flex flex-1 flex-col gap-1 text-[12px] text-secondary">
           Focus (minutes)
-          <input className="field" type="number" min={1} max={120} defaultValue={config.focusMin} onChange={(e) => setLength('focusMin', e.target.value)} />
+          <input className="field" type="number" min={1} max={120} value={config.focusMin} onChange={(e) => setLength('focusMin', e.target.value)} />
         </label>
         <label className="flex flex-1 flex-col gap-1 text-[12px] text-secondary">
           Break (minutes)
-          <input className="field" type="number" min={1} max={120} defaultValue={config.breakMin} onChange={(e) => setLength('breakMin', e.target.value)} />
+          <input className="field" type="number" min={1} max={120} value={config.breakMin} onChange={(e) => setLength('breakMin', e.target.value)} />
         </label>
       </div>
       <p className="text-[11px] leading-snug text-secondary">

@@ -12,6 +12,7 @@ type Focus = WidgetConfigs['focus']
 const SAMPLE: Focus = { focusMin: 25, breakMin: 5, phase: 'focus', endsAt: null, remainingMs: 18 * 60000 + 42000 }
 /** A timer that ended longer ago than this (the browser was closed) is reset without a chime. */
 const STALE_MS = 60_000
+const ACTIVATION_WAIT_MS = 1500
 const MAX_TIMEOUT = 2 ** 31 - 1
 
 const clock = (ms: number) => {
@@ -56,24 +57,29 @@ function flagTitle(text: string) {
 const save = (id: string, config: Focus) => useWidgets.getState().update(id, { config })
 
 /**
- * Every open Pane tab notices the end, so one of them must act: the first to take the lock
- * records the end time it handled, and the others skip it. The next phase is written to the
- * config, which the other tabs pick up.
+ * Every open Pane tab notices the end. The first to take the lock plays the chime, shows the
+ * toast and flags the title, recording the end time it handled so the others skip those.
  */
 function complete(id: string, config: Focus) {
   if (config.endsAt === null) return
   const endsAt = config.endsAt
-  void navigator.locks.request(`pane-focus-${id}`, () => {
-    const marker = `pane:focus-handled:${id}`
-    if (localStorage.getItem(marker) === String(endsAt)) return
-    localStorage.setItem(marker, String(endsAt))
-    save(id, skip(config))
-    if (Date.now() - endsAt > STALE_MS) return
-    const focusDone = config.phase === 'focus'
-    chime()
-    toast(focusDone ? 'Focus complete — time for a break' : 'Break over — time to focus')
-    flagTitle(focusDone ? 'Focus complete' : 'Break over')
-  })
+  // A tab the user has interacted with can play the chime, so one that has not waits to let such a tab take the lock first.
+  const wait = navigator.userActivation?.hasBeenActive === false ? ACTIVATION_WAIT_MS : 0
+  setTimeout(() => {
+    void navigator.locks.request(`pane-focus-${id}`, () => {
+      // Idempotent on endsAt, so it is applied whatever another tab has or has not written yet.
+      const current = useWidgets.getState().widgets.find((w) => w.id === id)
+      if (current?.type === 'focus' && current.config.endsAt === endsAt) save(id, skip(current.config))
+      const marker = `pane:focus-handled:${id}`
+      if (localStorage.getItem(marker) === String(endsAt)) return
+      localStorage.setItem(marker, String(endsAt))
+      if (Date.now() - endsAt > STALE_MS) return
+      const focusDone = config.phase === 'focus'
+      chime()
+      toast(focusDone ? 'Focus complete — time for a break' : 'Break over — time to focus')
+      flagTitle(focusDone ? 'Focus complete' : 'Break over')
+    })
+  }, wait)
 }
 
 export function FocusWidget({ widget, size, preview }: WidgetProps<'focus'>) {
@@ -102,7 +108,7 @@ export function FocusWidget({ widget, size, preview }: WidgetProps<'focus'>) {
       <div className="focus-ring">
         <svg viewBox="0 0 100 100" aria-hidden>
           <circle className="focus-track" cx="50" cy="50" r="44" pathLength="1" />
-          <circle className="focus-fill" cx="50" cy="50" r="44" pathLength="1" style={{ strokeDashoffset: 1 - left / full }} />
+          <circle className="focus-fill" cx="50" cy="50" r="44" pathLength="1" style={{ strokeDashoffset: 1 - Math.min(1, Math.max(0, left / full)) }} />
         </svg>
         <div className="focus-center">
           <div className="focus-phase" aria-hidden>

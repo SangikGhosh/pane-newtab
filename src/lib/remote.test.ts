@@ -38,6 +38,32 @@ describe('cached', () => {
   })
 })
 
+describe('backoff', () => {
+  it('does not load again inside the retry window, even from a new page', async () => {
+    store.set('cache:k', { data: 'old', at: 1000 })
+    const load = vi.fn(() => Promise.reject(new Error('offline')))
+    await cached('k', 5000, load, 9000)
+    expect(await cached('k', 5000, load, 9000 + RETRY_MIN_MS - 1)).toMatchObject({ data: 'old', stale: true })
+    expect(load).toHaveBeenCalledTimes(1)
+    await cached('k', 5000, load, 9000 + RETRY_MIN_MS)
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(store.get('cache:k:failed')).toEqual({ at: 9000 + RETRY_MIN_MS, failures: 2 })
+  })
+
+  it('rejects without loading inside the window when nothing is cached', async () => {
+    const load = vi.fn(() => Promise.reject(new Error('offline')))
+    await expect(cached('k', 5000, load, 100)).rejects.toThrow()
+    await expect(cached('k', 5000, load, 200)).rejects.toThrow()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears the failure after a successful load', async () => {
+    store.set('cache:k:failed', { at: 0, failures: 3 })
+    await cached('k', 5000, async () => 1, 10_000_000)
+    expect(store.get('cache:k:failed')).toBeNull()
+  })
+})
+
 describe('nextRetry', () => {
   it('doubles from a minute up to fifteen', () => {
     expect([1, 2, 3, 4, 5, 6, 20].map(nextRetry)).toEqual([RETRY_MIN_MS, 120_000, 240_000, 480_000, 900_000, 900_000, 900_000])
