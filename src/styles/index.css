@@ -2457,3 +2457,28 @@ button {
 .tasks-add {
   padding-top: calc(var(--u) * 2);
 }
+
+.tasks-delete {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 8);
+  height: calc(var(--u) * 10);
+  color: rgb(var(--ink) / 0.4);
+  opacity: 0;
+}
+.tasks-delete svg {
+  width: 80%;
+  height: 80%;
+}
+.tasks-delete:hover {
+  color: rgb(var(--danger));
+}
+.tasks-row:hover .tasks-delete,
+.tasks-delete:focus-visible {
+  opacity: 1;
+}
+.tasks-delete:focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.9);
+  outline-offset: 1px;
+}

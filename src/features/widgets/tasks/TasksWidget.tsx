@@ -10,12 +10,12 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical } from 'lucide-react'
-import { useState, type KeyboardEvent } from 'react'
+import { GripVertical, X } from 'lucide-react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { useWidgets } from '../../../state/widgets'
 import type { WidgetConfigs } from '../defs'
 import type { WidgetProps } from '../registry'
-import { addTask, clearDone, editTask, moveTask, toggleTask } from './tasks'
+import { addTask, clearDone, editTask, moveTask, removeTask, toggleTask } from './tasks'
 
 type Tasks = WidgetConfigs['tasks']
 
@@ -39,13 +39,16 @@ function Row({
   onToggle,
   onEdit,
   onCommit,
+  onDelete,
 }: {
   item: Tasks['items'][number]
   editing: boolean
   onToggle: () => void
   onEdit: () => void
   onCommit: (text: string | null) => void
+  onDelete: () => void
 }) {
+  const discard = useRef(false)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id })
   const onTextKey = (event: KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === 'F2') {
@@ -53,10 +56,18 @@ function Row({
       onEdit()
     }
   }
+  const onRowKey = (event: KeyboardEvent) => {
+    if ((event.key === 'Delete' || event.key === 'Backspace') && !(event.target as Element).closest('input')) {
+      event.preventDefault()
+      onDelete()
+    }
+  }
   return (
     <li
       ref={setNodeRef}
       className="tasks-row"
+      data-task-id={item.id}
+      onKeyDown={onRowKey}
       data-done={item.done ? '' : undefined}
       data-dragging={isDragging ? '' : undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
@@ -70,11 +81,17 @@ function Row({
           aria-label={`Edit ${item.text}`}
           defaultValue={item.text}
           maxLength={200}
-          onFocus={(e) => e.currentTarget.select()}
-          onBlur={(e) => onCommit(e.currentTarget.value)}
+          onFocus={(e) => {
+            discard.current = false
+            e.currentTarget.select()
+          }}
+          onBlur={(e) => onCommit(discard.current ? null : e.currentTarget.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur()
-            else if (e.key === 'Escape') onCommit(null)
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
+            else if (e.key === 'Escape') {
+              discard.current = true
+              e.currentTarget.blur()
+            }
           }}
         />
       ) : (
@@ -82,6 +99,9 @@ function Row({
           {item.text}
         </button>
       )}
+      <button type="button" className="tasks-delete" data-no-drag onClick={onDelete} aria-label={`Delete ${item.text}`}>
+        <X aria-hidden />
+      </button>
       <button type="button" className="tasks-grip" data-no-drag aria-label={`Reorder ${item.text}`} {...attributes} {...listeners}>
         <GripVertical aria-hidden />
       </button>
@@ -93,6 +113,9 @@ export function TasksWidget({ widget, size, preview }: WidgetProps<'tasks'>) {
   const config = preview ? SAMPLE : widget.config
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
+  const [status, setStatus] = useState('')
+  const listRef = useRef<HTMLUListElement>(null)
+  const addRef = useRef<HTMLInputElement>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -106,6 +129,17 @@ export function TasksWidget({ widget, size, preview }: WidgetProps<'tasks'>) {
   const shown = config.items.slice(0, VISIBLE[size])
   const left = config.items.filter((item) => !item.done).length
   const hidden = config.items.length - shown.length
+
+  const deleteTask = (id: string) => {
+    const at = shown.findIndex((item) => item.id === id)
+    const next = shown[at + 1] ?? shown[at - 1]
+    save(removeTask(config, id))
+    setStatus(`Deleted ${nameOf(config, id)}`)
+    requestAnimationFrame(() => {
+      const row = next && listRef.current?.querySelector(`[data-task-id="${next.id}"] .tasks-check`)
+      ;((row as HTMLElement | null) ?? addRef.current)?.focus()
+    })
+  }
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over) return
@@ -153,7 +187,7 @@ export function TasksWidget({ widget, size, preview }: WidgetProps<'tasks'>) {
         accessibility={{ announcements, screenReaderInstructions: { draggable: 'Press Space on the grip to pick up a task, the arrow keys to move it, and Space to drop it.' } }}
       >
         <SortableContext items={shown.map((item) => item.id)} strategy={rectSortingStrategy}>
-          <ul className="tasks-list" data-no-drag>
+          <ul ref={listRef} className="tasks-list" data-no-drag>
             {shown.map((item) => (
               <Row
                 key={item.id}
@@ -161,6 +195,7 @@ export function TasksWidget({ widget, size, preview }: WidgetProps<'tasks'>) {
                 editing={editing === item.id}
                 onToggle={() => save(toggleTask(config, item.id))}
                 onEdit={() => setEditing(item.id)}
+                onDelete={() => deleteTask(item.id)}
                 onCommit={(text) => {
                   setEditing(null)
                   if (text !== null) save(editTask(config, item.id, text))
@@ -170,9 +205,13 @@ export function TasksWidget({ widget, size, preview }: WidgetProps<'tasks'>) {
           </ul>
         </SortableContext>
       </DndContext>
+      <span className="sr-only" role="status">
+        {status}
+      </span>
       {hidden > 0 && <div className="tasks-more">+{hidden} more</div>}
       {!preview && (
         <input
+          ref={addRef}
           className="tasks-add"
           data-no-drag
           aria-label="Add task"
@@ -181,7 +220,7 @@ export function TasksWidget({ widget, size, preview }: WidgetProps<'tasks'>) {
           maxLength={200}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== 'Enter' || !draft.trim()) return
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing || !draft.trim()) return
             save(addTask(config, draft))
             setDraft('')
           }}
