@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { WidgetSize, Widget, WidgetType } from './defs'
+import { CalendarWidget } from './calendar/CalendarWidget'
+import { TodayWidget } from './calendar/TodayWidget'
 import { ClockOptions } from './clock/ClockOptions'
 import { ClockWidget } from './clock/ClockWidget'
 
@@ -35,8 +37,8 @@ const Empty = () => null
 
 export const REGISTRY: { [T in WidgetType]: WidgetEntry<T> } = {
   clock: { Component: ClockWidget, Options: ClockOptions, icon: Clock3 },
-  calendar: { Component: Empty, icon: CalendarDays },
-  today: { Component: Empty, icon: CalendarCheck },
+  calendar: { Component: CalendarWidget, icon: CalendarDays },
+  today: { Component: TodayWidget, icon: CalendarCheck },
   tasks: { Component: Empty, icon: ListChecks },
   ask: { Component: Empty, icon: Sparkles },
   weather: { Component: Empty, icon: CloudSun },

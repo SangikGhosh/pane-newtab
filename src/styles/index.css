@@ -2206,3 +2206,116 @@ button {
 }
 
 }
+
+/* Calendar and Today: sized from the widget's height so the same layout fits Small and Medium. */
+.cal {
+  --u: 1cqh;
+  container-type: size;
+  display: flex;
+  gap: calc(var(--u) * 8);
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 8);
+  color: rgb(var(--ink) / 0.92);
+  font-variant-numeric: tabular-nums;
+}
+.cal-side,
+.cal-month {
+  display: flex;
+  overflow: hidden;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.cal-accent {
+  color: rgb(var(--danger));
+  font-size: calc(var(--u) * 9);
+  font-weight: 600;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+.cal-month .cal-accent {
+  text-transform: none;
+}
+.cal-heading {
+  color: rgb(var(--ink) / 0.55);
+  font-size: calc(var(--u) * 9);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.cal-number {
+  font-size: calc(var(--u) * 24);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.today[data-size='small'] .cal-number {
+  font-size: calc(var(--u) * 52);
+}
+.cal-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: auto repeat(var(--weeks), 1fr);
+  margin-top: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 8);
+  text-align: center;
+}
+.cal-dow {
+  color: rgb(var(--ink) / 0.5);
+  font-weight: 600;
+}
+.cal-day {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 1;
+  justify-self: center;
+  height: 100%;
+  border-radius: 50%;
+}
+.cal-day[data-today] {
+  background: rgb(var(--danger));
+  color: #fff;
+  font-weight: 700;
+}
+.cal-day[data-busy]:not([data-today])::after {
+  content: '';
+  position: absolute;
+  bottom: 6%;
+  width: 14%;
+  height: 14%;
+  border-radius: 50%;
+  background: rgb(var(--ink) / 0.5);
+}
+.cal-events {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  margin: calc(var(--u) * 4) 0 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  font-size: calc(var(--u) * 8);
+}
+.cal-events li {
+  display: flex;
+  flex-direction: column;
+  padding-left: calc(var(--u) * 4);
+  border-left: calc(var(--u) * 1.5) solid var(--event, rgb(var(--danger)));
+  line-height: 1.2;
+}
+.cal-event-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-event-time,
+.cal-empty {
+  color: rgb(var(--ink) / 0.55);
+}
+.cal-empty {
+  margin-top: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 8);
+}
