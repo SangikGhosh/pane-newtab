@@ -10,7 +10,7 @@ import { finished, pause, remaining, reset, skip, start } from './focus'
 type Focus = WidgetConfigs['focus']
 
 const SAMPLE: Focus = { focusMin: 25, breakMin: 5, phase: 'focus', endsAt: null, remainingMs: 18 * 60000 + 42000 }
-/** A timer that ended longer ago than this (the browser was closed) is reset without a chime. */
+/** A timer that ended longer ago than this (the browser was closed) moves to its next phase, paused, without a chime. */
 const STALE_MS = 60_000
 const ACTIVATION_WAIT_MS = 1500
 const MAX_TIMEOUT = 2 ** 31 - 1
@@ -57,19 +57,20 @@ function flagTitle(text: string) {
 const save = (id: string, config: Focus) => useWidgets.getState().update(id, { config })
 
 /**
- * Every open Pane tab notices the end. The first to take the lock plays the chime, shows the
- * toast and flags the title, recording the end time it handled so the others skip those.
+ * Every open Pane tab notices the end and moves to the next phase at once. The first to take the
+ * lock plays the chime, shows the toast and flags the title, recording the end time it handled so
+ * the others skip those.
  */
 function complete(id: string, config: Focus) {
   if (config.endsAt === null) return
   const endsAt = config.endsAt
+  // Idempotent on endsAt, so every tab applies it whatever another tab has or has not written yet.
+  const current = useWidgets.getState().widgets.find((w) => w.id === id)
+  if (current?.type === 'focus' && current.config.endsAt === endsAt) save(id, skip(current.config))
   // A tab the user has interacted with can play the chime, so one that has not waits to let such a tab take the lock first.
   const wait = navigator.userActivation?.hasBeenActive === false ? ACTIVATION_WAIT_MS : 0
   setTimeout(() => {
     void navigator.locks.request(`pane-focus-${id}`, () => {
-      // Idempotent on endsAt, so it is applied whatever another tab has or has not written yet.
-      const current = useWidgets.getState().widgets.find((w) => w.id === id)
-      if (current?.type === 'focus' && current.config.endsAt === endsAt) save(id, skip(current.config))
       const marker = `pane:focus-handled:${id}`
       if (localStorage.getItem(marker) === String(endsAt)) return
       localStorage.setItem(marker, String(endsAt))

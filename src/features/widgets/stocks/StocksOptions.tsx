@@ -90,7 +90,7 @@ export function StocksOptions({ widget }: WidgetProps<'stocks'>) {
                 type="button"
                 className="ask-option w-full text-left"
                 data-no-drag
-                disabled={symbols.includes(symbol)}
+                disabled={symbols.some((s) => s.toUpperCase() === symbol.toUpperCase())}
                 onClick={() => {
                   setSymbols([...symbols, symbol])
                   setQuery('')

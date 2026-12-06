@@ -6,10 +6,11 @@ import { useCalendarEvents } from './useCalendarEvents'
 
 const locale = navigator.language
 
-export function TodayWidget({ size }: WidgetProps<'today'>) {
+export function TodayWidget({ size, preview }: WidgetProps<'today'>) {
   const now = useNow(false)
-  const { connected, events, error, reconnect } = useCalendarEvents()
-  const upNext = eventsOn(events, now).filter((e) => e.allDay || e.end > now)
+  const { connected, events, error, reconnect } = useCalendarEvents(preview)
+  const today = eventsOn(events, now)
+  const upNext = today.filter((e) => e.allDay || e.end > now)
 
   return (
     <div className="cal today" data-size={size} role="group" aria-label={format(now, { weekday: 'long', day: 'numeric', month: 'long' }, locale)}>
@@ -20,7 +21,7 @@ export function TodayWidget({ size }: WidgetProps<'today'>) {
       {size !== 'small' && (
         <div className="cal-month">
           <div className="cal-heading">{connected ? 'Up Next' : format(now, { month: 'long', year: 'numeric' }, locale)}</div>
-          <EventList events={upNext} connected={connected} reconnect={error === 'reconnect' ? reconnect : undefined} />
+          <EventList events={upNext} connected={connected} empty={today.length ? 'No more events today' : undefined} reconnect={error === 'reconnect' ? reconnect : undefined} />
         </div>
       )}
     </div>

@@ -5,9 +5,10 @@ import type { CalEvent } from './month'
 
 const MAX_AGE_MS = 10 * 60_000
 
-export function useCalendarEvents(): { connected: boolean; events: CalEvent[]; error: string | null; reconnect(): void } {
+/** A preview shows the calendar as not connected, so opening the gallery starts no sign-in or load. */
+export function useCalendarEvents(preview?: boolean): { connected: boolean; events: CalEvent[]; error: string | null; reconnect(): void } {
   const gcal = useGcal()
-  const connected = gcal?.connected ?? false
+  const connected = !preview && (gcal?.connected ?? false)
   const reconnecting = gcal?.reconnect ?? false
   const today = new Date()
   const year = today.getFullYear()

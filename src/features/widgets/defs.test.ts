@@ -67,6 +67,11 @@ describe('sanitizeWidgets', () => {
     expect(sanitizeWidgets([raw('calendar', {}, { size: 'large' })], settings)[0]!.size).toBe('small')
   })
 
+  it('stocks drops repeated symbols, ignoring case, keeping the first', () => {
+    const [w] = sanitizeWidgets([raw('stocks', { symbols: ['AAPL', 'msft', 'aapl', 'MSFT', 'A', 'B', 'C'] })], settings)
+    expect(w!.config).toEqual({ symbols: ['AAPL', 'msft', 'A', 'B'] })
+  })
+
   it('stocks keeps at most 4 symbols', () => {
     const [w] = sanitizeWidgets([raw('stocks', { symbols: ['A', 'B', 'C', 'D', 'E'] })], settings)
     expect(w!.config).toEqual({ symbols: ['A', 'B', 'C', 'D'] })

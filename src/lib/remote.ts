@@ -62,7 +62,7 @@ export async function cached<T>(
 
 /**
  * Shows the cache at once, then keeps the data fresh while the tab is visible.
- * A `null` key does nothing, for previews.
+ * A `null` key loads nothing and clears the data of an earlier key, for previews and disconnected sources.
  */
 export function useRemote<T>(key: string | null, maxAgeMs: number, load: () => Promise<T>) {
   const [state, setState] = useState<{ data: T | null; error: string | null; loading: boolean; at: number | null }>({
@@ -75,7 +75,10 @@ export function useRemote<T>(key: string | null, maxAgeMs: number, load: () => P
   loadRef.current = load
 
   useEffect(() => {
-    if (key === null) return
+    if (key === null) {
+      setState((s) => (s.data === null && s.error === null && !s.loading ? s : { data: null, error: null, loading: false, at: null }))
+      return
+    }
     let cancelled = false
     let failures = 0
     let timer = 0

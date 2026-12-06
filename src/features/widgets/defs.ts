@@ -120,6 +120,7 @@ export const WIDGET_DEFS: { [T in WidgetType]: WidgetDef<T> } = {
       const list = (Array.isArray(symbols) ? symbols : [])
         .filter((s): s is string => typeof s === 'string' && s.trim() !== '')
         .map((s) => s.trim().slice(0, 20))
+        .filter((s, i, all) => all.findIndex((other) => other.toUpperCase() === s.toUpperCase()) === i)
       return { symbols: list.length ? list.slice(0, MAX_STOCKS) : ['^DJI'] }
     },
   },

@@ -7,9 +7,9 @@ import { useCalendarEvents } from './useCalendarEvents'
 
 const locale = navigator.language
 
-export function CalendarWidget({ size }: WidgetProps<'calendar'>) {
+export function CalendarWidget({ size, preview }: WidgetProps<'calendar'>) {
   const now = useNow(false)
-  const { connected, events, error, reconnect } = useCalendarEvents()
+  const { connected, events, error, reconnect } = useCalendarEvents(preview)
   const first = firstWeekday()
   const year = now.getFullYear()
   const month = now.getMonth()
