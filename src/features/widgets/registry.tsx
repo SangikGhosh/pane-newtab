@@ -15,10 +15,15 @@ import type { ComponentType } from 'react'
 import type { WidgetSize, Widget, WidgetType } from './defs'
 import { AskOptions } from './ask/AskOptions'
 import { AskWidget } from './ask/AskWidget'
+import { BatteryWidget } from './battery/BatteryWidget'
 import { CalendarWidget } from './calendar/CalendarWidget'
 import { TodayWidget } from './calendar/TodayWidget'
 import { ClockOptions } from './clock/ClockOptions'
 import { ClockWidget } from './clock/ClockWidget'
+import { CountdownOptions } from './countdown/CountdownOptions'
+import { CountdownWidget } from './countdown/CountdownWidget'
+import { FocusOptions } from './focus/FocusOptions'
+import { FocusWidget } from './focus/FocusWidget'
 import { TasksWidget } from './tasks/TasksWidget'
 
 export interface WidgetProps<T extends WidgetType> {
@@ -46,7 +51,7 @@ export const REGISTRY: { [T in WidgetType]: WidgetEntry<T> } = {
   ask: { Component: AskWidget, Options: AskOptions, icon: Sparkles },
   weather: { Component: Empty, icon: CloudSun },
   stocks: { Component: Empty, icon: TrendingUp },
-  countdown: { Component: Empty, icon: Hourglass },
-  focus: { Component: Empty, icon: Timer },
-  battery: { Component: Empty, icon: BatteryMedium },
+  countdown: { Component: CountdownWidget, Options: CountdownOptions, icon: Hourglass },
+  focus: { Component: FocusWidget, Options: FocusOptions, icon: Timer },
+  battery: { Component: BatteryWidget, icon: BatteryMedium },
 }
