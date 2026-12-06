@@ -5,10 +5,10 @@ import { normalizeUrl } from '../lib/url'
 export type ShortcutIcon =
   /** Remote apple-touch-icon: high resolution, drawn full-bleed. */
   | { kind: 'touch'; src: string }
-  /** Remote favicon file, drawn inset on the plate. */
-  | { kind: 'favicon'; src: string }
-  /** Chrome's local favicon cache (_favicon API), drawn inset. */
-  | { kind: 'chrome' }
+  /** Remote favicon file, drawn inset on the plate. checkedAt marks a low-resolution favicon.ico. */
+  | { kind: 'favicon'; src: string; checkedAt?: number }
+  /** Chrome's local favicon cache (_favicon API), drawn inset. Low resolution, so checkedAt lets it look again. */
+  | { kind: 'chrome'; checkedAt?: number }
   /** User upload stored in IndexedDB, drawn full-bleed. */
   | { kind: 'custom'; assetId: string }
   /** No icon found; checkedAt lets it look again later (e.g. once Chrome has cached a favicon). */

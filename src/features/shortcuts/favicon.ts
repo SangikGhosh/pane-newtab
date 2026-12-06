@@ -5,10 +5,16 @@ import type { ShortcutIcon } from '../../state/shortcuts'
 /*
  * Icon resolution without a backend, best first:
  * 1. the site's apple-touch-icon (large, brand-drawn)
- * 2. Chrome's local favicon cache via the _favicon API (offline, no request)
- * 3. the site's favicon.ico
- * 4. a generated monogram
+ * 2. the largest icon the site's HTML or web manifest declares (only with host access)
+ * 3. Google's favicon service, which keeps icons up to 256px
+ * 4. Chrome's local favicon cache via the _favicon API (offline, no request, but only 16–32px)
+ * 5. the site's favicon.ico
+ * 6. a generated monogram
+ * Steps 4–5 are too small to draw sharply, so they are looked at again later like monograms.
  */
+
+/** Smallest source that stays sharp at the largest inset icon on a 2x screen. */
+const HD_MIN = 64
 
 export function chromeFaviconUrl(pageUrl: string, size = 64): string | null {
   if (!isExtension) return null
@@ -39,21 +45,95 @@ async function hasChromeFavicon(pageUrl: string): Promise<boolean> {
   return own !== null && own !== generic
 }
 
+interface Declared {
+  src: string
+  size: number
+  touch: boolean
+}
+
+/** Largest dimension in a sizes attribute ("16x16 32x32", "any"); SVGs scale freely. */
+function declaredSize(sizes: string | null | undefined, src: string, type?: string | null): number {
+  if (type === 'image/svg+xml' || /\.svg(\?|$)/i.test(src) || /\bany\b/i.test(sizes ?? '')) return 512
+  return Math.max(0, ...Array.from((sizes ?? '').matchAll(/(\d+)x\d+/gi), (m) => Number(m[1])))
+}
+
+async function manifestIcons(href: string, signal: AbortSignal): Promise<Declared[]> {
+  try {
+    const manifest = (await (await fetch(href, { signal })).json()) as { icons?: { src?: string; sizes?: string; type?: string; purpose?: string }[] }
+    return (manifest.icons ?? []).flatMap((icon) => {
+      // Maskable icons carry a safe-zone margin meant to be cropped by the OS.
+      if (!icon.src || (icon.purpose && !/\bany\b/.test(icon.purpose))) return []
+      const src = new URL(icon.src, href).href
+      return [{ src, size: declaredSize(icon.sizes, src, icon.type), touch: false }]
+    })
+  } catch {
+    return []
+  }
+}
+
+/** Reads the page and its manifest for the largest icon. Needs host access, so it is skipped without it. */
+async function siteIcon(pageUrl: string): Promise<{ icon: ShortcutIcon; size: number } | null> {
+  if (!isExtension || !(await chrome.permissions.contains({ origins: [`${new URL(pageUrl).origin}/*`] }))) return null
+  try {
+    const signal = AbortSignal.timeout(4000)
+    const res = await fetch(pageUrl, { signal })
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html')
+    const base = res.url || pageUrl
+    const declared: Declared[] = Array.from(doc.querySelectorAll<HTMLLinkElement>('link[rel][href]')).flatMap((link) => {
+      const rel = link.getAttribute('rel')!.toLowerCase().split(/\s+/)
+      const touch = rel.includes('apple-touch-icon') || rel.includes('apple-touch-icon-precomposed')
+      if (!touch && !rel.includes('icon')) return []
+      const src = new URL(link.getAttribute('href')!, base).href
+      return [{ src, size: declaredSize(link.getAttribute('sizes'), src, link.getAttribute('type')), touch }]
+    })
+    const manifest = doc.querySelector('link[rel="manifest"][href]')?.getAttribute('href')
+    if (manifest) declared.push(...(await manifestIcons(new URL(manifest, base).href, signal)))
+
+    // Undeclared sizes are common, so probe each candidate and trust the larger of declared and real size.
+    const probed = await Promise.all(
+      declared.map(async (d) => {
+        const probe = await probeImage(d.src)
+        return probe ? { ...d, size: Math.max(d.size, probe.width) } : null
+      }),
+    )
+    const best = probed.reduce<Declared | null>((a, b) => (b && (!a || b.size > a.size) ? b : a), null)
+    if (!best) return null
+    return { icon: best.touch ? { kind: 'touch', src: best.src } : { kind: 'favicon', src: best.src }, size: best.size }
+  } catch {
+    return null
+  }
+}
+
+/** Google's favicon service; with fallback_opts it answers with the largest size it holds. */
+async function googleIcon(pageUrl: string): Promise<ShortcutIcon | null> {
+  const src = `https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=${encodeURIComponent(new URL(pageUrl).origin)}`
+  const probe = await probeImage(src)
+  return probe && probe.width >= HD_MIN ? { kind: 'favicon', src } : null
+}
+
 export async function resolveIcon(pageUrl: string): Promise<ShortcutIcon> {
   const origin = new URL(pageUrl).origin
   const touchSrc = `${origin}/apple-touch-icon.png`
-  const [touch, cached] = await Promise.all([probeImage(touchSrc), hasChromeFavicon(pageUrl)])
+  const [touch, site] = await Promise.all([probeImage(touchSrc), siteIcon(pageUrl)])
   if (touch && touch.width >= 96) return { kind: 'touch', src: touchSrc }
-  if (cached) return { kind: 'chrome' }
+  if (site && site.size >= HD_MIN) return site.icon
+  const google = await googleIcon(pageUrl)
+  if (google) return google
+
+  const checkedAt = Date.now()
+  if (await hasChromeFavicon(pageUrl)) return { kind: 'chrome', checkedAt }
   const icoSrc = `${origin}/favicon.ico`
-  if (await probeImage(icoSrc)) return { kind: 'favicon', src: icoSrc }
-  return { kind: 'monogram', checkedAt: Date.now() }
+  if (await probeImage(icoSrc)) return { kind: 'favicon', src: icoSrc, checkedAt }
+  return { kind: 'monogram', checkedAt }
 }
 
 const RECHECK_MS = 3 * 24 * 60 * 60 * 1000
 
+/** Low-resolution results (and icons saved before checkedAt existed) are looked up again every few days. */
 export function needsResolve(icon: ShortcutIcon | undefined): boolean {
-  return !icon || (icon.kind === 'monogram' && Date.now() - (icon.checkedAt ?? 0) > RECHECK_MS)
+  if (!icon) return true
+  const lowRes = icon.kind === 'monogram' || icon.kind === 'chrome' || (icon.kind === 'favicon' && icon.src.endsWith('/favicon.ico'))
+  return lowRes && Date.now() - (icon.checkedAt ?? 0) > RECHECK_MS
 }
 
 /** Stable, harmonious colour per site for monograms. */
