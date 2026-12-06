@@ -3,7 +3,7 @@ import { faceSpan } from '../clock/spans'
 import { CLOCK_STYLES, type ClockSize, type ClockStyle, type Settings } from '../../state/settings'
 import { uid } from '../../lib/env'
 
-export type WidgetType = 'clock' | 'calendar' | 'today' | 'tasks' | 'ask' | 'weather' | 'stocks' | 'countdown' | 'focus' | 'battery'
+export type WidgetType = 'clock' | 'calendar' | 'today' | 'tasks' | 'ask' | 'weather' | 'stocks' | 'countdown' | 'focus' | 'battery' | 'music'
 export type WidgetSize = ClockSize
 export const ASK_PROVIDERS = ['chatgpt', 'gemini', 'claude', 'perplexity', 'grok', 'copilot', 'deepseek'] as const
 export type AskProvider = (typeof ASK_PROVIDERS)[number]
@@ -19,6 +19,7 @@ export interface WidgetConfigs {
   countdown: { title: string; date: string; time: string }
   focus: { focusMin: number; breakMin: number; phase: 'focus' | 'break'; endsAt: number | null; remainingMs: number }
   battery: Record<string, never>
+  music: Record<string, never>
 }
 
 export type Widget = { [T in WidgetType]: { id: string; type: T; size: WidgetSize; config: WidgetConfigs[T] } }[WidgetType]
@@ -150,6 +151,7 @@ export const WIDGET_DEFS: { [T in WidgetType]: WidgetDef<T> } = {
     },
   },
   battery: { name: 'Battery', ...fixed({ small: [2, 2] }), defaults: noConfig, sanitize: noConfig },
+  music: { name: 'Music', ...fixed({ small: [2, 2], medium: [4, 2] }), defaults: noConfig, sanitize: noConfig },
 }
 
 export function widgetSpan(widget: Widget, cols: number): Span {

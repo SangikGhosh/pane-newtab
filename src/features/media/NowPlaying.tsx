@@ -302,7 +302,7 @@ const SWAP = {
   transition: spring.snappy,
 }
 
-function Meta({ session }: { session: MediaSession }) {
+export function Meta({ session }: { session: MediaSession }) {
   const host = hostOf(session.url)
   return (
     <div className="np-meta" onClick={() => showTab(session)}>
@@ -314,7 +314,7 @@ function Meta({ session }: { session: MediaSession }) {
   )
 }
 
-function Artwork({ session }: { session: MediaSession }) {
+export function Artwork({ session }: { session: MediaSession }) {
   const [failed, setFailed] = useState(false)
   const host = hostOf(session.url)
   const favicon = chromeFaviconUrl(session.url, 64)
@@ -349,7 +349,7 @@ function Thumb({ artwork, url }: { artwork: string | null; url: string }) {
   )
 }
 
-function Bars({ playing }: { playing: boolean }) {
+export function Bars({ playing }: { playing: boolean }) {
   return (
     <span className="np-bars" data-playing={playing} aria-hidden>
       <i />
@@ -361,7 +361,7 @@ function Bars({ playing }: { playing: boolean }) {
   )
 }
 
-function Transport({ session, compact = false }: { session: MediaSession; compact?: boolean }) {
+export function Transport({ session, compact = false }: { session: MediaSession; compact?: boolean }) {
   const { actions, playing } = session
   // Without track handlers (most videos), the outer buttons jump 10 seconds instead.
   const jump = (direction: -1 | 1) => !(direction < 0 ? actions.prev : actions.next) && actions.seek
@@ -425,7 +425,7 @@ function clock(seconds: number): string {
 }
 
 /** Elapsed and remaining time and a scrubbable bar; `thin` is the compact player's hairline. */
-function Progress({ session, thin = false }: { session: MediaSession; thin?: boolean }) {
+export function Progress({ session, thin = false }: { session: MediaSession; thin?: boolean }) {
   const track = useRef<HTMLDivElement>(null)
   const elapsed = useRef<HTMLSpanElement>(null)
   const remaining = useRef<HTMLSpanElement>(null)

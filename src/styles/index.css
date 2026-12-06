@@ -3174,3 +3174,79 @@ button {
   font-size: calc(var(--u) * 14);
   font-weight: 500;
 }
+
+.music {
+  --u: 1cqh;
+  --r-player: 24px;
+  --pad-player: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 9);
+  color: rgb(var(--ink) / 0.92);
+  text-align: left;
+}
+.music-head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 7);
+  min-width: 0;
+}
+.music .np-art {
+  width: calc(var(--u) * 34);
+  height: calc(var(--u) * 34);
+}
+.music .np-bars {
+  align-self: flex-start;
+  flex: none;
+}
+.music[data-size='small'] .music-head {
+  flex-wrap: wrap;
+}
+.music[data-size='small'] .np-bars {
+  margin-left: auto;
+}
+.music[data-size='small'] .np-meta {
+  flex: 1 1 100%;
+  order: 3;
+}
+.music .np-progress {
+  margin-top: 0;
+}
+.music-transport {
+  display: flex;
+  justify-content: center;
+}
+.music-idle {
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 6);
+  text-align: center;
+}
+.music-glyph {
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 24);
+  opacity: 0.45;
+}
+button.music-last {
+  justify-content: space-between;
+  align-items: stretch;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+.music-last .music-head {
+  opacity: 0.55;
+  transition: opacity 200ms;
+}
+.music-last:hover .music-head {
+  opacity: 0.8;
+}
+.music-state {
+  color: rgb(var(--ink) / 0.6);
+  font-size: calc(var(--u) * 10);
+  font-weight: 600;
+}

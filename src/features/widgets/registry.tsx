@@ -6,6 +6,7 @@ import {
   CloudSun,
   Hourglass,
   ListChecks,
+  Music,
   Sparkles,
   Timer,
   TrendingUp,
@@ -24,6 +25,7 @@ import { CountdownOptions } from './countdown/CountdownOptions'
 import { CountdownWidget } from './countdown/CountdownWidget'
 import { FocusOptions } from './focus/FocusOptions'
 import { FocusWidget } from './focus/FocusWidget'
+import { MusicWidget } from './music/MusicWidget'
 import { StocksOptions } from './stocks/StocksOptions'
 import { StocksWidget } from './stocks/StocksWidget'
 import { TasksWidget } from './tasks/TasksWidget'
@@ -55,4 +57,5 @@ export const REGISTRY: { [T in WidgetType]: WidgetEntry<T> } = {
   countdown: { Component: CountdownWidget, Options: CountdownOptions, icon: Hourglass },
   focus: { Component: FocusWidget, Options: FocusOptions, icon: Timer },
   battery: { Component: BatteryWidget, icon: BatteryMedium },
+  music: { Component: MusicWidget, icon: Music },
 }
