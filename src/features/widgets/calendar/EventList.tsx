@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { format } from '../../clock/time'
 import type { CalEvent } from './month'
 
@@ -10,7 +11,7 @@ export function EventList({ events, connected }: { events: CalEvent[]; connected
   return (
     <ul className="cal-events">
       {events.slice(0, MAX_SHOWN).map((e) => (
-        <li key={e.id} style={e.color ? ({ '--event': e.color } as React.CSSProperties) : undefined}>
+        <li key={e.id} style={e.color ? ({ '--event': e.color } as CSSProperties) : undefined}>
           <span className="cal-event-title">{e.title}</span>
           <span className="cal-event-time">{e.allDay ? 'All day' : format(e.start, { hour: 'numeric', minute: '2-digit' }, navigator.language)}</span>
         </li>

@@ -13,7 +13,7 @@ export function TodayWidget({ size }: WidgetProps<'today'>) {
 
   return (
     <div className="cal today" data-size={size} role="group" aria-label={format(now, { weekday: 'long', day: 'numeric', month: 'long' }, locale)}>
-      <div className="cal-side">
+      <div className="cal-side" aria-hidden>
         <div className="cal-accent">{format(now, { weekday: 'long' }, locale)}</div>
         <div className="cal-number">{now.getDate()}</div>
       </div>

@@ -1242,6 +1242,7 @@ button {
 /* Widgets */
 .widget {
   position: relative;
+  container-type: size;
   width: 100%;
   height: 100%;
   touch-action: manipulation;
@@ -2210,7 +2211,6 @@ button {
 /* Calendar and Today: sized from the widget's height so the same layout fits Small and Medium. */
 .cal {
   --u: 1cqh;
-  container-type: size;
   display: flex;
   gap: calc(var(--u) * 8);
   width: 100%;
@@ -2264,6 +2264,9 @@ button {
 .cal-dow {
   color: rgb(var(--ink) / 0.5);
   font-weight: 600;
+}
+.cal-row {
+  display: contents;
 }
 .cal-day {
   display: grid;

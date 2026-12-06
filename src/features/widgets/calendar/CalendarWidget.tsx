@@ -14,34 +14,51 @@ export function CalendarWidget({ size }: WidgetProps<'calendar'>) {
   const year = now.getFullYear()
   const month = now.getMonth()
   const weeks = monthMatrix(year, month, first)
+  const dateLabel = (date: Date) => format(date, { weekday: 'long', day: 'numeric', month: 'long' }, locale)
 
   return (
-    <div className="cal" data-size={size} role="group" aria-label={`Calendar, ${format(now, { month: 'long', year: 'numeric' }, locale)}`}>
+    <div className="cal" data-size={size} role="group" aria-label={`Calendar, ${format(now, { month: 'long', year: 'numeric' }, locale)}, today is ${dateLabel(now)}`}>
       {size !== 'small' && (
-        <div className="cal-side">
-          <div className="cal-accent">{format(now, { weekday: 'long' }, locale)}</div>
-          <div className="cal-number">{now.getDate()}</div>
+        <div className="cal-side" aria-label={dateLabel(now)} role="group">
+          <div className="cal-accent" aria-hidden>
+            {format(now, { weekday: 'long' }, locale)}
+          </div>
+          <div className="cal-number" aria-hidden>
+            {now.getDate()}
+          </div>
           <EventList events={eventsOn(events, now)} connected={connected} />
         </div>
       )}
       <div className="cal-month">
         <div className="cal-accent">{format(now, { month: 'long' }, locale)}</div>
-        <div className="cal-grid" style={{ '--weeks': weeks.length } as CSSProperties}>
-          {Array.from({ length: 7 }, (_, i) => (
-            <span key={i} className="cal-dow" aria-hidden>
-              {format(new Date(2023, 0, 1 + first + i), { weekday: 'narrow' }, locale)}
-            </span>
+        <div className="cal-grid" role="grid" style={{ '--weeks': weeks.length } as CSSProperties}>
+          <div className="cal-row" role="row">
+            {Array.from({ length: 7 }, (_, i) => {
+              const weekday = new Date(2023, 0, 1 + first + i)
+              return (
+                <span key={i} className="cal-dow" role="columnheader">
+                  <span aria-hidden>{format(weekday, { weekday: 'narrow' }, locale)}</span>
+                  <span className="sr-only">{format(weekday, { weekday: 'long' }, locale)}</span>
+                </span>
+              )
+            })}
+          </div>
+          {weeks.map((week, w) => (
+            <div key={w} className="cal-row" role="row">
+              {week.map((day, i) => {
+                if (day === null) return <span key={i} role="gridcell" />
+                const date = new Date(year, month, day)
+                const today = day === now.getDate()
+                const busy = eventsOn(events, date).length > 0
+                const label = `${today ? 'Today, ' : ''}${dateLabel(date)}${busy ? ', has events' : ''}`
+                return (
+                  <span key={i} role="gridcell" className="cal-day" data-today={today ? '' : undefined} data-busy={busy ? '' : undefined} aria-current={today ? 'date' : undefined} aria-label={label}>
+                    {day}
+                  </span>
+                )
+              })}
+            </div>
           ))}
-          {weeks.flat().map((day, i) => {
-            if (day === null) return <span key={i} />
-            const today = day === now.getDate()
-            const busy = eventsOn(events, new Date(year, month, day)).length > 0
-            return (
-              <span key={i} className="cal-day" data-today={today ? '' : undefined} data-busy={busy ? '' : undefined} aria-current={today ? 'date' : undefined}>
-                {day}
-              </span>
-            )
-          })}
         </div>
       </div>
     </div>
