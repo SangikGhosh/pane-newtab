@@ -9,6 +9,7 @@ import {
   type DragEndEvent,
   type DragMoveEvent,
   type DragStartEvent,
+  type DragCancelEvent,
   type DropAnimation,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
@@ -232,7 +233,9 @@ export function Board() {
     dropMessage.current = `Moved ${nameOf(s.id)} to ${where(t)}.`
   }
 
-  const onDragCancel = () => {
+  const onDragCancel = ({ activatorEvent }: DragCancelEvent) => {
+    // Cancelled with Escape, the pointer is still down: the click its release makes must not open the link under it.
+    if (activatorEvent instanceof PointerEvent) addEventListener('pointerup', suppressNextClick, { capture: true, once: true })
     const s = finish()
     if (!s) return
     setPage(s.startPage)

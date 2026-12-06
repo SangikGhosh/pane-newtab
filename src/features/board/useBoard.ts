@@ -69,7 +69,8 @@ export function useBoard() {
   useEffect(() => {
     if (!element) return
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setViewport({ width: entry.contentRect.width, height: entry.contentRect.height })
+      // A hidden board measures 0×0; keeping the last size spares every item a reshuffle onto a 1×1 grid.
+      if (entry?.contentRect.width && entry.contentRect.height) setViewport({ width: entry.contentRect.width, height: entry.contentRect.height })
     })
     observer.observe(element)
     return () => observer.disconnect()
