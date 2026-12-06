@@ -552,8 +552,10 @@ button {
   --m-lift: 4px;
   border-radius: min(50%, calc(var(--icon-radius) * var(--squircle)));
   overflow: hidden;
+  /* `scale` is the liquid plate's press give (.tile-link:active .material.liquid). */
   transition:
     transform 420ms var(--ease-spring),
+    scale 420ms var(--ease-spring),
     box-shadow 420ms var(--ease-spring);
   will-change: transform;
 }
@@ -573,7 +575,7 @@ button {
     inset -1px -1px 1px -0.5px rgb(255 255 255 / 0.6),
     0 1px 2px rgb(0 0 0 / 0.1),
     0 var(--m-lift) calc(var(--m-lift) * 3.5) rgb(0 0 0 / calc(var(--shadow-a) * 0.9));
-  transition: box-shadow 420ms var(--ease-spring);
+  /* No `transition` here: it would replace .tile-icon's and make the lift and press snap. */
 }
 
 /* Clear Liquid Glass plate (also gets the .material class). */
@@ -1630,7 +1632,6 @@ button {
 /* Simple mode keeps the corner button out of sight until it is pointed at. */
 .corner-button.is-quiet {
   opacity: 0;
-  transition: opacity 240ms ease;
 }
 .corner-button.is-quiet:hover,
 .corner-button.is-quiet:focus-visible,
