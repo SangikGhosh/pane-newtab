@@ -16,7 +16,9 @@ npm run build
 3. Click **Load unpacked** and choose the `dist` folder.
 4. Open a new tab. Chrome asks once whether to keep the new tab page; choose **Keep it**.
 
-**Upgrading from a build without the board:** the new build has a different extension ID, so Chrome starts it empty. Before loading it, open **Settings → Advanced** in the old build and export a backup with images. After loading the new build, import that backup; your shortcuts, clock and wallpapers come across and are arranged on the board as they were.
+**Upgrading from a build without the board:** the new build has a different extension ID, because the manifest now carries a fixed `key` (so the Google Calendar redirect URI never changes), so Chrome starts it empty. Before loading it, open **Settings → Advanced** in the old build and export a backup with images. After loading the new build, import that backup; your shortcuts, clock and wallpapers come across and are arranged on the board as they were.
+
+**Google Calendar** (optional): the Calendar and Today widgets can show your events once you connect your own Google OAuth client; follow [docs/google-calendar-setup.md](docs/google-calendar-setup.md). The client ID stays in `chrome.storage.local` and the token in `chrome.storage.session`, neither included in a backup.
 
 After changing the source, run `npm run build` again and click the reload icon on the extension's card.
 

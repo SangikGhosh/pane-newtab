@@ -7,6 +7,7 @@ import { CITIES, cityList, hourText, pad2, useNow } from '../../clock/time'
 import { useBoardUI } from '../../../state/board'
 import { addWidget } from '../../widgets/actions'
 import { Gallery } from '../../widgets/Gallery'
+import { CalendarConnection } from '../../widgets/calendar/CalendarConnection'
 import { StocksAccess } from '../../widgets/stocks/StocksAccess'
 import { useSection } from '../useSection'
 
@@ -61,6 +62,7 @@ export function WidgetsSection() {
 
       <Group title="Connections">
         <StocksAccess />
+        <CalendarConnection />
       </Group>
     </>
   )

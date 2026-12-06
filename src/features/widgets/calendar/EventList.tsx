@@ -5,8 +5,14 @@ import type { CalEvent } from './month'
 const MAX_SHOWN = 2
 
 /** A day's events as colour bar, title and start time; an empty day says so only when there is a calendar to be empty. */
-export function EventList({ events, connected }: { events: CalEvent[]; connected: boolean }) {
+export function EventList({ events, connected, reconnect }: { events: CalEvent[]; connected: boolean; reconnect?: () => void }) {
   if (!connected) return null
+  if (reconnect)
+    return (
+      <button type="button" className="btn btn-quiet" data-no-drag onClick={reconnect}>
+        Reconnect
+      </button>
+    )
   if (!events.length) return <div className="cal-empty">No events today</div>
   return (
     <ul className="cal-events">

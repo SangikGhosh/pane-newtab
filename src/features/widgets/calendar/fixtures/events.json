@@ -1,0 +1,44 @@
+{
+  "kind": "calendar#events",
+  "summary": "Alex Example",
+  "timeZone": "Europe/London",
+  "items": [
+    {
+      "kind": "calendar#event",
+      "id": "evt-timed",
+      "status": "confirmed",
+      "summary": "Planning meeting",
+      "start": { "dateTime": "2026-12-07T09:30:00Z", "timeZone": "UTC" },
+      "end": { "dateTime": "2026-12-07T10:15:00Z", "timeZone": "UTC" }
+    },
+    {
+      "kind": "calendar#event",
+      "id": "evt-allday",
+      "status": "confirmed",
+      "summary": "Team offsite",
+      "start": { "date": "2026-12-10" },
+      "end": { "date": "2026-12-12" }
+    },
+    {
+      "kind": "calendar#event",
+      "id": "evt-cancelled",
+      "status": "cancelled",
+      "summary": "Called off",
+      "start": { "dateTime": "2026-12-08T12:00:00Z" },
+      "end": { "dateTime": "2026-12-08T13:00:00Z" }
+    },
+    {
+      "kind": "calendar#event",
+      "id": "evt-untitled",
+      "status": "confirmed",
+      "start": { "dateTime": "2026-12-09T08:00:00Z" },
+      "end": { "dateTime": "2026-12-09T08:30:00Z" }
+    },
+    {
+      "kind": "calendar#event",
+      "id": "evt-broken",
+      "status": "confirmed",
+      "summary": "No times"
+    }
+  ]
+}

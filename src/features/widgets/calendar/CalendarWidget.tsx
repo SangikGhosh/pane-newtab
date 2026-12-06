@@ -9,7 +9,7 @@ const locale = navigator.language
 
 export function CalendarWidget({ size }: WidgetProps<'calendar'>) {
   const now = useNow(false)
-  const { connected, events } = useCalendarEvents()
+  const { connected, events, error, reconnect } = useCalendarEvents()
   const first = firstWeekday()
   const year = now.getFullYear()
   const month = now.getMonth()
@@ -26,7 +26,7 @@ export function CalendarWidget({ size }: WidgetProps<'calendar'>) {
           <div className="cal-number" aria-hidden>
             {now.getDate()}
           </div>
-          <EventList events={eventsOn(events, now)} connected={connected} />
+          <EventList events={eventsOn(events, now)} connected={connected} reconnect={error === 'reconnect' ? reconnect : undefined} />
         </div>
       )}
       <div className="cal-month">

@@ -8,7 +8,7 @@ const locale = navigator.language
 
 export function TodayWidget({ size }: WidgetProps<'today'>) {
   const now = useNow(false)
-  const { connected, events } = useCalendarEvents()
+  const { connected, events, error, reconnect } = useCalendarEvents()
   const upNext = eventsOn(events, now).filter((e) => e.allDay || e.end > now)
 
   return (
@@ -20,7 +20,7 @@ export function TodayWidget({ size }: WidgetProps<'today'>) {
       {size !== 'small' && (
         <div className="cal-month">
           <div className="cal-heading">{connected ? 'Up Next' : format(now, { month: 'long', year: 'numeric' }, locale)}</div>
-          <EventList events={upNext} connected={connected} />
+          <EventList events={upNext} connected={connected} reconnect={error === 'reconnect' ? reconnect : undefined} />
         </div>
       )}
     </div>

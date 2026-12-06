@@ -6,7 +6,8 @@
   "version": "1.0.0",
   "minimum_chrome_version": "120",
   "chrome_url_overrides": { "newtab": "index.html" },
-  "permissions": ["storage", "unlimitedStorage", "favicon", "search", "scripting"],
+  "permissions": ["storage", "unlimitedStorage", "favicon", "search", "scripting", "identity"],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAl3uk0TCww++5Ru0AqAn7EyeVLciHIUTTv2WFCinXCx3PSVXzBekfdJfSCQpXrZAX8Gv9eav43a7M2ZCpQg9ptlvUCAcuJbm+pUL+ALWeGhAysPi3oZHGaG/It1E94T8gLsUNkP9VYhzsVtE62eNZ/gZCG9LXel9q0w7HzeZvkSFRmR78qkyDmXQ7tD35mvyIiRXvJl1MFc4X7PZdee8ctBJZtIb7WXnoVLF47E2ZW6dd1MVmM1y4DzSXvjfzhI/8aylRFh4O4+qGvFTBOxV7QQG+03PqGI5Khd7AUK6+VKT39UHIC4spIF2Q96llhFB2RhPJ/Be/r/12/rNBO4okEQIDAQAB",
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "icons": {
     "16": "icons/icon-16.png",
