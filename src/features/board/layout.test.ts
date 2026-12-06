@@ -106,6 +106,32 @@ describe('layout', () => {
     expect(result.get('c')).toEqual({ x: 6, y: 3 })
   })
 
+  it('tidyPage never produces overlaps', () => {
+    const g = { cols: 4, rows: 6 }
+    const list: Placed[] = [
+      { id: 'a', page: 0, x: 0, y: 0, w: 4, h: 2 },
+      { id: 'b', page: 0, x: 0, y: 2, w: 4, h: 4 },
+    ]
+    const cells = tidyPage(list, 0, g)
+    const seen = new Set<string>()
+    for (const p of list) {
+      const { x, y } = cells.get(p.id)!
+      for (let cx = x; cx < x + p.w; cx++) {
+        for (let cy = y; cy < y + p.h; cy++) {
+          expect(cx < g.cols && cy < g.rows).toBe(true)
+          expect(seen.has(`${cx}:${cy}`)).toBe(false)
+          seen.add(`${cx}:${cy}`)
+        }
+      }
+    }
+  })
+
+  it('tidyPage clamps spans larger than the grid', () => {
+    const g = { cols: 3, rows: 3 }
+    const cells = tidyPage([{ id: 'a', page: 0, x: 0, y: 0, w: 5, h: 5 }], 0, g)
+    expect(cells.get('a')).toEqual({ x: 0, y: 0 })
+  })
+
   it('pageCount ignores trailing empty pages', () => {
     expect(pageCount([placed('a', 0, 0, 0), placed('b', 2, 0, 0)])).toBe(3)
     expect(pageCount([])).toBe(1)

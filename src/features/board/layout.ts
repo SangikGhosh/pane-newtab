@@ -150,13 +150,18 @@ export function placeNew(
 
 export function tidyPage(placed: Placed[], page: number, grid: PageGrid): Map<string, Cell> {
   const a = anchor(grid)
-  const onPage = placed.filter((p) => p.page === page).sort((p, q) => p.y - q.y || p.x - q.x)
+  const onPage = placed
+    .filter((p) => p.page === page)
+    .sort((p, q) => p.y - q.y || p.x - q.x)
+    .map((p) => ({ ...p, ...clampSpan(p, grid) }))
   const totalWidth = onPage.reduce((sum, p) => sum + p.w, 0)
   const occupied: Occupancy = new Set()
   const result = new Map<string, Cell>()
   let cursor = a.x - Math.floor(totalWidth / 2)
   for (const p of onPage) {
     const spot = nearestFree(occupied, p, page, { x: cursor, y: a.y }, grid)
+    // The repack fragmented the page; leave every item where it is rather than overlap or leave the page.
+    if (spot.page !== page) return new Map(onPage.map((q) => [q.id, { x: q.x, y: q.y }]))
     occupy(occupied, { ...p, ...spot })
     result.set(p.id, { x: spot.x, y: spot.y })
     cursor += p.w
