@@ -57,6 +57,7 @@ function Row({
     }
   }
   const onRowKey = (event: KeyboardEvent) => {
+    if (event.repeat) return
     if ((event.key === 'Delete' || event.key === 'Backspace') && !(event.target as Element).closest('input')) {
       event.preventDefault()
       onDelete()
@@ -134,8 +135,10 @@ export function TasksWidget({ widget, size, preview }: WidgetProps<'tasks'>) {
     const at = shown.findIndex((item) => item.id === id)
     const next = shown[at + 1] ?? shown[at - 1]
     save(removeTask(config, id))
-    setStatus(`Deleted ${nameOf(config, id)}`)
+    const message = `Deleted ${nameOf(config, id)}`
+    setStatus('')
     requestAnimationFrame(() => {
+      setStatus(message)
       const row = next && listRef.current?.querySelector(`[data-task-id="${next.id}"] .tasks-check`)
       ;((row as HTMLElement | null) ?? addRef.current)?.focus()
     })
