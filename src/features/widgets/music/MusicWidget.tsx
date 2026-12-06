@@ -56,13 +56,11 @@ function useLastTrack(session: MediaSession | null, preview: boolean): LastTrack
 
 async function reopen(track: LastTrack) {
   if (!isExtension) return void window.open(track.url, '_blank', 'noopener')
-  try {
-    const tab = await chrome.tabs.get(track.tabId)
-    await chrome.tabs.update(track.tabId, { active: true })
-    await chrome.windows.update(tab.windowId, { focused: true })
-  } catch {
-    void chrome.tabs.create({ url: track.url })
-  }
+  // Tab ids are reused across restarts, so focus the tab only if it still shows the track's page.
+  const tab = await chrome.tabs.get(track.tabId).catch(() => null)
+  if (tab?.url !== track.url) return void chrome.tabs.create({ url: track.url })
+  await chrome.tabs.update(track.tabId, { active: true })
+  await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {})
 }
 
 export function MusicWidget({ size, preview }: WidgetProps<'music'>) {
@@ -103,7 +101,7 @@ export function MusicWidget({ size, preview }: WidgetProps<'music'>) {
   if (last) {
     const host = hostOf(last.url)
     return (
-      <button type="button" data-no-drag className="music music-idle music-last" data-size={size} onClick={() => void reopen(last)}>
+      <button type="button" className="music music-idle music-last" data-size={size} onClick={() => void reopen(last)}>
         <span className="music-head">
           <span className="np-art">
             {last.artwork ? <img src={last.artwork} alt="" draggable={false} /> : <span className="np-art-fallback" style={monogramStyle(host)} />}

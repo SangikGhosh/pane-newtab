@@ -164,9 +164,22 @@ async function connect() {
 
 const refreshAudible = () => void chrome.tabs.query({ audible: true }).then((tabs) => set({ audible: tabs.length > 0 }))
 
-/** Follows media in other tabs while the player is enabled; returns the function that stops it. */
+let watchers = 0
+let stopWatching = () => {}
+
+/** Follows media in other tabs while any watcher is mounted; returns the function that leaves, the last one stopping it. */
 export function watchMedia(): () => void {
   if (!isExtension) return () => {}
+  if (watchers++ === 0) stopWatching = startWatching()
+  let left = false
+  return () => {
+    if (left) return
+    left = true
+    if (--watchers === 0) stopWatching()
+  }
+}
+
+function startWatching(): () => void {
 
   const onMessage = (message: unknown, sender: chrome.runtime.MessageSender) => {
     const tab = sender.tab

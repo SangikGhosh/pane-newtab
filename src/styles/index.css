@@ -3261,3 +3261,37 @@ button.music-last {
   font-size: calc(var(--u) * 10);
   font-weight: 600;
 }
+
+.music .np-title {
+  font-size: calc(var(--u) * 9);
+}
+.music .np-artist {
+  font-size: calc(var(--u) * 8);
+}
+.music .np-transport {
+  gap: calc(var(--u) * 6);
+}
+.music .np-btn {
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 24);
+}
+.music .np-play {
+  width: calc(var(--u) * 28);
+  height: calc(var(--u) * 28);
+}
+.music .np-pp {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+}
+.music .np-skip {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 13);
+}
+.music .np-jump svg {
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 12);
+}
+.music .np-time {
+  min-width: 0;
+  font-size: calc(var(--u) * 7);
+}
