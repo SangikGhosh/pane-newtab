@@ -1,7 +1,7 @@
 import { useRemote } from '../../../lib/remote'
 import { useSettings } from '../../../state/settings'
 import { useUI } from '../../../state/ui'
-import { format } from '../../clock/time'
+import { format, hourText } from '../../clock/time'
 import type { WidgetProps } from '../registry'
 import { WEATHER_MAX_AGE_MS, forecastUrl, parseForecast, weatherInfo, type Forecast } from './openMeteo'
 
@@ -25,6 +25,7 @@ const degrees = (value: number) => `${Math.round(value)}°`
 
 export function WeatherWidget({ widget, size, preview }: WidgetProps<'weather'>) {
   const units = useSettings((s) => s.settings.widgets.units)
+  const hour24 = useSettings((s) => s.settings.clock.hour24)
   const place = widget.config.place
   const key = preview || !place ? null : `weather:${place.lat},${place.lon},${units}`
   const { data, error, at } = useRemote(key, WEATHER_MAX_AGE_MS, () =>
@@ -53,7 +54,6 @@ export function WeatherWidget({ widget, size, preview }: WidgetProps<'weather'>)
   const name = place?.name ?? 'Berlin'
   const { label, icon: Icon } = weatherInfo(forecast.now.code, forecast.now.isDay)
   const note = error !== null && at !== null ? `Updated ${format(new Date(at), { hour: 'numeric', minute: '2-digit' }, locale)}` : label
-  const hours = forecast.hours.slice(0, size === 'medium' ? 5 : 6)
 
   return (
     <div className="wx" data-size={size} role="group" aria-label={`Weather in ${name}: ${degrees(forecast.now.temp)}, ${label}`}>
@@ -70,11 +70,11 @@ export function WeatherWidget({ widget, size, preview }: WidgetProps<'weather'>)
       </div>
       {size !== 'small' && (
         <div className="wx-hours" aria-hidden>
-          {hours.map((hour, i) => {
+          {forecast.hours.map((hour, i) => {
             const HourIcon = weatherInfo(hour.code, true).icon
             return (
               <div key={hour.time} className="wx-hour">
-                <span>{i === 0 ? 'Now' : format(new Date(hour.time), { hour: 'numeric' }, locale)}</span>
+                <span>{i === 0 ? 'Now' : hourText(new Date(hour.time).getHours(), hour24)}</span>
                 <HourIcon />
                 <span>{degrees(hour.temp)}</span>
               </div>
@@ -84,7 +84,7 @@ export function WeatherWidget({ widget, size, preview }: WidgetProps<'weather'>)
       )}
       {size === 'large' && (
         <ul className="wx-days" aria-hidden>
-          {forecast.days.slice(0, 5).map((day, i) => {
+          {forecast.days.map((day, i) => {
             const DayIcon = weatherInfo(day.code, true).icon
             return (
               <li key={day.date}>

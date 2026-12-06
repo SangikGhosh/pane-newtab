@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type CSSProperties } from 'react'
 import { useRemote } from '../../../lib/remote'
 import type { WidgetProps } from '../registry'
 import { useStocksAccess } from './StocksAccess'
@@ -64,8 +64,9 @@ function Tile({ symbol, preview, access }: { symbol: string; preview?: boolean; 
   const { quote, error } = useQuote(symbol, preview, access)
   if (!quote) return <Status error={error} label="Loading…" />
   const up = quote.change >= 0
+  const price = number.format(quote.price)
   return (
-    <div className="st-tile" data-up={up} role="group" aria-label={`${quote.name}: ${number.format(quote.price)}, ${signed(quote.change)}`}>
+    <div className="st-tile" data-up={up} role="group" aria-label={`${quote.name}: ${price}, ${signed(quote.change)}`}>
       <div className="st-head" aria-hidden>
         <span className="st-symbol">{quote.symbol.replace('^', '')}</span>
         <span className="st-change">
@@ -76,8 +77,8 @@ function Tile({ symbol, preview, access }: { symbol: string; preview?: boolean; 
         {error ? 'Quote unavailable' : quote.name}
       </div>
       <Sparkline points={quote.points} up={up} />
-      <div className="st-price" aria-hidden>
-        {number.format(quote.price)}
+      <div className="st-price" style={{ '--chars': price.length } as CSSProperties} aria-hidden>
+        {price}
       </div>
       <div className="st-note" aria-hidden>
         {signed(quote.change)} {quote.marketOpen ? '' : '· At close'}

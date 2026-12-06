@@ -19,7 +19,7 @@ import { addTask, clearDone, editTask, moveTask, removeTask, toggleTask } from '
 
 type Tasks = WidgetConfigs['tasks']
 
-const VISIBLE = { small: 4, medium: 8, large: Infinity }
+const VISIBLE = { small: 4, medium: Infinity, large: Infinity }
 
 const SAMPLE: Tasks = {
   title: 'Tasks',
