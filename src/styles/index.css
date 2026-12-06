@@ -1213,8 +1213,14 @@ button {
   }
 }
 
+/*
+ * dnd-kit moves the overlay by rewriting its transform from script on every pointer move. A layer
+ * of its own lets the compositor slide it, rather than re-rastering the glass and text inside at
+ * each new subpixel offset. The overlay only exists while an item is carried.
+ */
 .tile-overlay {
   cursor: grabbing;
+  will-change: transform;
 }
 .tile-overlay .tile-icon {
   transform: scale(1.08);
@@ -1720,6 +1726,10 @@ button {
 }
 .is-dragging > .now-playing {
   --m-lift: 30px;
+}
+/* Motion's drag writes the transform from script each pointer move; see .tile-overlay. */
+.media-player.is-dragging {
+  will-change: transform;
 }
 
 .np-head {
