@@ -572,6 +572,7 @@ button {
 .plate-none .icon-img-cover,
 .plate-none .icon-monogram {
   border-radius: inherit;
+  corner-shape: inherit;
   box-shadow: 0 4px 14px rgb(0 0 0 / calc(var(--shadow-a) * 0.9));
 }
 
@@ -648,10 +649,6 @@ button {
 /* An empty slot: under liquid glass its icon would glow through the tile being dragged. */
 .tile-dragging .liquid > * {
   visibility: hidden;
-}
-
-.tile-overlay .tile-icon {
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.32);
 }
 
 .add-icon {
@@ -1184,13 +1181,20 @@ button {
 }
 .tile-overlay .tile-icon {
   transform: scale(1.08);
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.32);
   animation: pick-up 260ms var(--ease-out-quint);
+}
+/* A plate-less icon has no plate to lift: its image or monogram carries the shadow. */
+.tile-overlay .tile-icon:not(.plate-none),
+.tile-overlay .plate-none :is(.icon-img-cover, .icon-monogram) {
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.32);
 }
 .tile-overlay.dropping .tile-icon {
   transform: scale(1);
-  box-shadow: 0 4px 14px rgb(0 0 0 / calc(var(--shadow-a) * 0.9));
   transition-duration: 300ms;
+}
+.tile-overlay.dropping .tile-icon:not(.plate-none),
+.tile-overlay.dropping .plate-none :is(.icon-img-cover, .icon-monogram) {
+  box-shadow: 0 4px 14px rgb(0 0 0 / calc(var(--shadow-a) * 0.9));
 }
 
 /* Clock widget */
