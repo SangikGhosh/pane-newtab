@@ -523,50 +523,29 @@ export interface FaceMeta {
   corner: number | 'round'
   /** Apple's continuous corners; Material shapes keep circular corners. */
   squircle?: boolean
-  /** Grid cells covered in the shortcut grid, like a home-screen widget: the medium size. */
-  span: [columns: number, rows: number]
-  /** Other sizes it comes in, with the same proportions so the face simply scales. */
-  sizes?: Partial<Record<Exclude<ClockSize, 'medium'>, [columns: number, rows: number]>>
   Face: (props: FaceProps) => ReactNode
 }
 
 export const FACES: Record<ClockStyle, FaceMeta> = {
-  lock: { name: 'Lock Screen', w: 2.12, h: 1, bg: 'transparent', corner: 0, span: [4, 2], sizes: { small: [2, 1], large: [6, 3] }, Face: Lock },
-  classic: { name: 'Classic', w: 1, h: 1, bg: '#fff', corner: 0.14, squircle: true, span: [2, 2], Face: (p) => <IosDial {...p} all={false} /> },
-  'classic-round': { name: 'Round', w: 1, h: 1, bg: '#fff', corner: 'round', span: [2, 2], Face: (p) => <IosDial {...p} all /> },
-  'bold-digital': { name: 'Bold', w: 2.12, h: 1, bg: '#fff', corner: 0.14, squircle: true, span: [4, 2], Face: BoldDigital },
-  world: { name: 'World', w: 2.12, h: 1, bg: '#1c1c1e', corner: 0.14, squircle: true, span: [4, 2], Face: World },
-  'soft-digital': { name: 'Soft Digital', w: 1, h: 1, bg: '#eceef2', corner: 0.16, squircle: true, span: [2, 2], Face: SoftDigital },
-  'soft-roman': { name: 'Soft Roman', w: 1, h: 1, bg: '#eceef2', corner: 0.16, squircle: true, span: [2, 2], Face: SoftRoman },
-  serif: { name: 'Serif', w: 1, h: 1, bg: '#000', corner: 0.1, squircle: true, span: [2, 2], Face: Serif },
-  dots: { name: 'Dots', w: 1, h: 1, bg: '#000', corner: 'round', span: [2, 2], Face: Dots },
-  station: { name: 'Station', w: 1, h: 1, bg: '#fbeeea', corner: 'round', span: [2, 2], Face: Station },
-  matrix: { name: 'Matrix', w: 1, h: 1, bg: '#f9ebe5', corner: 0.2, span: [2, 2], Face: Matrix },
-  'matrix-label': { name: 'Matrix Day', w: 1, h: 1, bg: '#f9ebe5', corner: 0.2, span: [2, 2], Face: MatrixLabel },
-  'bold-hands': { name: 'Bold Hands', w: 1, h: 1, bg: '#f4e4da', corner: 'round', span: [2, 2], Face: BoldHands },
-  pill: { name: 'Pill', w: 0.66, h: 1.32, bg: '#f7e2d9', corner: 'round', span: [2, 2], Face: Pill },
-  oval: { name: 'Capsule', w: 1.5, h: 0.86, bg: '#f7e2d9', corner: 'round', span: [2, 1], Face: Oval },
-  scallop: { name: 'Cookie', w: 1, h: 1, bg: 'transparent', corner: 'round', span: [2, 2], Face: Scallop },
+  lock: { name: 'Lock Screen', w: 2.12, h: 1, bg: 'transparent', corner: 0, Face: Lock },
+  classic: { name: 'Classic', w: 1, h: 1, bg: '#fff', corner: 0.14, squircle: true, Face: (p) => <IosDial {...p} all={false} /> },
+  'classic-round': { name: 'Round', w: 1, h: 1, bg: '#fff', corner: 'round', Face: (p) => <IosDial {...p} all /> },
+  'bold-digital': { name: 'Bold', w: 2.12, h: 1, bg: '#fff', corner: 0.14, squircle: true, Face: BoldDigital },
+  world: { name: 'World', w: 2.12, h: 1, bg: '#1c1c1e', corner: 0.14, squircle: true, Face: World },
+  'soft-digital': { name: 'Soft Digital', w: 1, h: 1, bg: '#eceef2', corner: 0.16, squircle: true, Face: SoftDigital },
+  'soft-roman': { name: 'Soft Roman', w: 1, h: 1, bg: '#eceef2', corner: 0.16, squircle: true, Face: SoftRoman },
+  serif: { name: 'Serif', w: 1, h: 1, bg: '#000', corner: 0.1, squircle: true, Face: Serif },
+  dots: { name: 'Dots', w: 1, h: 1, bg: '#000', corner: 'round', Face: Dots },
+  station: { name: 'Station', w: 1, h: 1, bg: '#fbeeea', corner: 'round', Face: Station },
+  matrix: { name: 'Matrix', w: 1, h: 1, bg: '#f9ebe5', corner: 0.2, Face: Matrix },
+  'matrix-label': { name: 'Matrix Day', w: 1, h: 1, bg: '#f9ebe5', corner: 0.2, Face: MatrixLabel },
+  'bold-hands': { name: 'Bold Hands', w: 1, h: 1, bg: '#f4e4da', corner: 'round', Face: BoldHands },
+  pill: { name: 'Pill', w: 0.66, h: 1.32, bg: '#f7e2d9', corner: 'round', Face: Pill },
+  oval: { name: 'Capsule', w: 1.5, h: 0.86, bg: '#f7e2d9', corner: 'round', Face: Oval },
+  scallop: { name: 'Cookie', w: 1, h: 1, bg: 'transparent', corner: 'round', Face: Scallop },
 }
 
-const SPANS = (style: ClockStyle): Partial<Record<ClockSize, [number, number]>> => ({ medium: FACES[style].span, ...FACES[style].sizes })
-
-/** The sizes `style` comes in that fit a grid `columns` wide, smallest first. */
-export function faceSizes(style: ClockStyle, columns: number): ClockSize[] {
-  const spans = SPANS(style)
-  return (['small', 'medium', 'large'] as const).filter((size) => size === 'medium' || (spans[size] && spans[size][0] <= columns))
-}
-
-/** The size shown: the one chosen, or medium where the face or the grid has no room for it. */
-export function faceSize(style: ClockStyle, size: ClockSize, columns: number): ClockSize {
-  return faceSizes(style, columns).includes(size) ? size : 'medium'
-}
-
-/** Grid cells covered at that size. */
-export function faceSpan(style: ClockStyle, size: ClockSize, columns: number): [number, number] {
-  const [c, r] = SPANS(style)[faceSize(style, size, columns)]!
-  return [Math.min(c, columns), r]
-}
+export { faceSize, faceSizes, faceSpan } from './spans'
 
 /** A face sized by `unit`, a CSS length per widget unit. */
 export function ClockFace({ style, unit, now, clock, preview, size }: FaceProps & { style: ClockStyle; unit: string }) {

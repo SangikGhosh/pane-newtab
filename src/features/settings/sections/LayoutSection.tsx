@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, LIMITS } from '../../../state/settings'
-import { Disclosure, Group, SegmentedRow, SliderRow, ToggleRow } from '../../../ui/controls'
+import { Group, SegmentedRow, SliderRow, ToggleRow } from '../../../ui/controls'
 import { useSettings } from '../../../state/settings'
 import { useSection } from '../useSection'
 
@@ -14,8 +14,6 @@ export function LayoutSection() {
   return (
     <>
       <Group title="Grid">
-        <SliderRow label="Columns" value={grid.columns} min={L.columns[0]} max={L.columns[1]} defaultValue={D.columns} onChange={(columns) => set({ columns })} />
-        <SliderRow label="Visible rows" value={grid.rows} min={L.rows[0]} max={L.rows[1]} defaultValue={D.rows} onChange={(rows) => set({ rows })} />
         <SliderRow label="Icon size" value={grid.iconSize} min={L.iconSize[0]} max={L.iconSize[1]} defaultValue={D.iconSize} format={px} onChange={(iconSize) => set({ iconSize })} />
         <SliderRow label="Horizontal spacing" value={grid.gapX} min={L.gapX[0]} max={L.gapX[1]} defaultValue={D.gapX} format={px} onChange={(gapX) => set({ gapX })} />
         <SliderRow label="Vertical spacing" value={grid.gapY} min={L.gapY[0]} max={L.gapY[1]} defaultValue={D.gapY} format={px} onChange={(gapY) => set({ gapY })} />
@@ -78,23 +76,6 @@ export function LayoutSection() {
             )}
           </>
         )}
-      </Group>
-
-      <Group>
-        <Disclosure label="Position">
-          <SegmentedRow
-            label="Alignment"
-            value={grid.align}
-            onChange={(align) => set({ align })}
-            options={[
-              { value: 'start', label: 'Left' },
-              { value: 'center', label: 'Center' },
-              { value: 'end', label: 'Right' },
-            ]}
-          />
-          <SliderRow label="Vertical position" value={grid.offsetY} min={L.offsetY[0]} max={L.offsetY[1]} defaultValue={D.offsetY} format={(v) => (v > 0 ? `+${v}` : String(v))} onChange={(offsetY) => set({ offsetY })} />
-          <SliderRow label="Maximum width" value={grid.maxWidth} min={L.maxWidth[0]} max={L.maxWidth[1]} step={10} defaultValue={D.maxWidth} format={px} onChange={(maxWidth) => set({ maxWidth })} />
-        </Disclosure>
       </Group>
 
       <button type="button" className="btn self-start" onClick={() => resetSection('grid')}>

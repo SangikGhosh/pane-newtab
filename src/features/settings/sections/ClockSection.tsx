@@ -1,16 +1,16 @@
-import { BIG_CLOCK_STYLES, CLOCK_FONTS, CLOCK_STYLES, DEFAULT_SETTINGS, LIMITS, useSettings } from '../../../state/settings'
+import { BIG_CLOCK_STYLES, CLOCK_FONTS, CLOCK_STYLES, DEFAULT_SETTINGS, LIMITS } from '../../../state/settings'
 import { Group, Row, Segmented, SliderRow, ToggleRow } from '../../../ui/controls'
 import { BIG_FACES, BigClockView, DigitArt } from '../../clock/BigClock'
 import { fontFor, FONTS } from '../../clock/fonts'
 import { ClockFace, FACES, faceSize, faceSizes } from '../../clock/faces'
 import { CITIES, cityList, hourText, pad2, useNow } from '../../clock/time'
+import { COLUMNS } from '../../clock/ClockWidget'
 import { useSection } from '../useSection'
 
 export function ClockSection() {
   const [clock, set] = useSection('clock')
-  const columns = useSettings((s) => s.settings.grid.columns)
   const now = useNow(clock.seconds)
-  const sizes = faceSizes(clock.style, columns)
+  const sizes = faceSizes(clock.style, COLUMNS)
 
   return (
     <>
@@ -50,8 +50,8 @@ export function ClockSection() {
                   key={style}
                   type="button"
                   className="clock-option"
-                  aria-pressed={clock.visible && clock.style === style}
-                  onClick={() => set({ style, visible: true })}
+                  aria-pressed={clock.style === style}
+                  onClick={() => set({ style })}
                 >
                   <span className="grid h-[78px] place-items-center">
                     <ClockFace style={style} unit={`${Math.min(54, 100 / w, 74 / h)}px`} now={now} clock={clock} preview />
@@ -66,15 +66,12 @@ export function ClockSection() {
           <Group title="Size" card={false} footer="You can also drag the clock’s corner, or right-click it.">
             <Segmented
               label="Clock size"
-              value={faceSize(clock.style, clock.size, columns)}
+              value={faceSize(clock.style, clock.size, COLUMNS)}
               onChange={(size) => set({ size })}
               options={sizes.map((size) => ({ value: size, label: size[0]!.toUpperCase() + size.slice(1) }))}
             />
           </Group>
         )}
-        <Group>
-          <ToggleRow label="Show clock" checked={clock.visible} onChange={(visible) => set({ visible })} />
-        </Group>
         {clock.style === 'world' && citiesGroup(4)}
       </>
     )

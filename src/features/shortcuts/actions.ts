@@ -1,4 +1,4 @@
-import { Clock3, Copy, Expand, ExternalLink, Image, Pencil, Plus, Settings2, Shrink, Trash2 } from 'lucide-react'
+import { Copy, Expand, ExternalLink, Image, Pencil, Plus, Settings2, Shrink, Trash2 } from 'lucide-react'
 import { useSettings } from '../../state/settings'
 import { useShortcuts, type Shortcut } from '../../state/shortcuts'
 import { toast, useUI, type MenuEntry } from '../../state/ui'
@@ -29,7 +29,7 @@ export function shortcutMenu(shortcut: Shortcut): MenuEntry[] {
 export function backgroundMenu(): MenuEntry[] {
   const ui = useUI.getState()
   const { settings, update } = useSettings.getState()
-  const { simple, visible } = settings.clock
+  const { simple } = settings.clock
   const wallpaper: MenuEntry = { label: 'Change Wallpaper…', icon: Image, onSelect: () => ui.openSettings('wallpaper') }
   const toggleSimple: MenuEntry = {
     label: simple ? 'Exit Simple Mode' : 'Simple Mode',
@@ -39,18 +39,9 @@ export function backgroundMenu(): MenuEntry[] {
   const settingsEntry: MenuEntry = { label: 'Settings', icon: Settings2, onSelect: () => ui.openSettings() }
   if (simple) return [wallpaper, toggleSimple, 'separator', settingsEntry]
 
-  const addClock: MenuEntry = {
-    label: 'Add Clock…',
-    icon: Clock3,
-    onSelect: () => {
-      update('clock', { visible: true })
-      ui.openSettings('clock')
-    },
-  }
   return [
     { label: 'Add Shortcut…', icon: Plus, onSelect: () => ui.openEditor({ mode: 'add' }) },
     wallpaper,
-    ...(visible ? [] : [addClock]),
     toggleSimple,
     'separator',
     settingsEntry,

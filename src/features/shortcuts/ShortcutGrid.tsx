@@ -16,16 +16,14 @@ import {
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { AnimatePresence, m } from 'motion/react'
 import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLiquidGlass } from '../../lib/liquidGlass'
 import { useScrollFade } from '../../lib/useScrollFade'
 import { spring } from '../../design/motion'
-import { useSettings, type Settings } from '../../state/settings'
+import { useSettings } from '../../state/settings'
 import { useShortcuts, type Shortcut } from '../../state/shortcuts'
 import { useUI } from '../../state/ui'
-import { CLOCK_ID, ClockCell, ClockResizeHandle, clockMenu } from '../clock/ClockWidget'
-import { faceSpan } from '../clock/faces'
 import { menuPoint, shortcutMenu } from './actions'
 import { ShortcutIconView } from './ShortcutIconView'
 
@@ -42,9 +40,8 @@ const presence = {
 }
 
 /*
- * Tiles differ in size once the clock is in the grid, so instead of dnd-kit's sorting
- * transforms, the order itself changes while dragging and Motion animates every tile
- * to its new cell.
+ * Instead of dnd-kit's sorting transforms, the order itself changes while dragging
+ * and Motion animates every tile to its new cell.
  */
 const noSortingTransforms = () => null
 
@@ -55,32 +52,11 @@ const measuring = { droppable: { strategy: MeasuringStrategy.Always } }
 
 export function ShortcutGrid() {
   const shortcuts = useShortcuts((s) => s.shortcuts)
-  const clock = useSettings((s) => s.settings.clock)
-  const { columns, rows } = useSettings((s) => s.settings.grid)
-  // A clock as tall as the grid would leave every shortcut below the fold: keep a row of them in view.
-  const visibleRows = clock.visible ? Math.max(rows, faceSpan(clock.style, clock.size, columns)[1] + 1) : rows
   const [activeId, setActiveId] = useState<string | null>(null)
   const [dragOrder, setDragOrder] = useState<string[] | null>(null)
   // The tile last swapped with: a tile that moved under a resting pointer must not swap back.
   const lastSwap = useRef<string | null>(null)
   const scrollRef = useScrollFade()
-  // The grid snaps to its tiles, and Chrome keeps the tile it was snapped to in place when the
-  // layout changes: a clock changing size would scroll itself away. Snapping pauses meanwhile.
-  useEffect(() => {
-    const span = ({ clock, grid }: Settings) => (clock.visible ? faceSpan(clock.style, clock.size, grid.columns).join() : '')
-    let timer = 0
-    const unsubscribe = useSettings.subscribe((state, prev) => {
-      const el = scrollRef.current
-      if (!el || span(state.settings) === span(prev.settings)) return
-      el.style.scrollSnapType = 'none'
-      clearTimeout(timer)
-      timer = window.setTimeout(() => el.style.removeProperty('scroll-snap-type'), 600)
-    })
-    return () => {
-      unsubscribe()
-      clearTimeout(timer)
-    }
-  }, [scrollRef])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -90,7 +66,6 @@ export function ShortcutGrid() {
   )
 
   const ids = shortcuts.map((s) => s.id)
-  if (clock.visible) ids.splice(Math.min(clock.index, ids.length), 0, CLOCK_ID)
   const order = dragOrder ?? ids
   const byId = new Map(shortcuts.map((s) => [s.id, s]))
 
@@ -107,8 +82,7 @@ export function ShortcutGrid() {
 
   const finish = (commit: boolean) => {
     if (commit && dragOrder) {
-      useShortcuts.getState().arrange(dragOrder.filter((id) => id !== CLOCK_ID))
-      if (dragOrder.includes(CLOCK_ID)) useSettings.getState().update('clock', { index: dragOrder.indexOf(CLOCK_ID) })
+      useShortcuts.getState().arrange(dragOrder)
     }
     setActiveId(null)
     setDragOrder(null)
@@ -118,7 +92,7 @@ export function ShortcutGrid() {
   const active = activeId ? byId.get(activeId) : undefined
 
   return (
-    <div ref={scrollRef} className="grid-scroll scroll-fade" role="region" aria-label="Shortcuts" style={visibleRows !== rows ? ({ '--rows': visibleRows } as CSSProperties) : undefined}>
+    <div ref={scrollRef} className="grid-scroll scroll-fade" role="region" aria-label="Shortcuts">
       <DndContext
         sensors={sensors}
         collisionDetection={collision}
@@ -140,7 +114,6 @@ export function ShortcutGrid() {
           <ul className="grid">
             <AnimatePresence initial={false} mode="popLayout">
               {order.map((id) => {
-                if (id === CLOCK_ID) return <ClockTile key={id} />
                 const shortcut = byId.get(id)
                 return shortcut && <SortableTile key={id} shortcut={shortcut} />
               })}
@@ -151,9 +124,7 @@ export function ShortcutGrid() {
         {/* Portaled: the stack's translate would otherwise become the overlay's containing block. */}
         {createPortal(
           <DragOverlay dropAnimation={dropAnimation} zIndex={60}>
-            {activeId === CLOCK_ID ? (
-              <ClockCell overlay className="tile-overlay" />
-            ) : active ? (
+            {active ? (
               <div className="tile-overlay" style={{ width: 'calc(var(--icon-size) * 1.32)' }}>
                 <TileBody shortcut={active} />
               </div>
@@ -205,40 +176,6 @@ function SortableTile({ shortcut }: { shortcut: Shortcut }) {
           </span>
         </a>
       </div>
-    </m.li>
-  )
-}
-
-/** The clock widget, covering several cells, sorted with the shortcuts. */
-function ClockTile() {
-  const { style, size } = useSettings((s) => s.settings.clock)
-  const columns = useSettings((s) => s.settings.grid.columns)
-  const { setNodeRef, listeners, attributes, isDragging } = useSortable({ id: CLOCK_ID })
-  const [c, r] = faceSpan(style, size, columns)
-  return (
-    // Animates size too: a resize glides from the old size (transform only, nothing redrawn).
-    <m.li
-      layout
-      transition={spring.default}
-      {...presence}
-      className="tile"
-      style={{ gridColumn: `span ${c}`, gridRow: `span ${r}` } as CSSProperties}
-    >
-      <ClockCell
-        ref={setNodeRef}
-        className={isDragging ? 'tile-dragging' : undefined}
-        {...attributes}
-        aria-roledescription="sortable widget"
-        {...listeners}
-        onContextMenu={(event) => {
-          if (event.shiftKey) return
-          event.preventDefault()
-          event.stopPropagation()
-          useUI.getState().openMenu({ ...menuPoint(event), entries: clockMenu() })
-        }}
-      >
-        {!isDragging && <ClockResizeHandle />}
-      </ClockCell>
     </m.li>
   )
 }

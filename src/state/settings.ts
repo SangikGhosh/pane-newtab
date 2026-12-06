@@ -6,7 +6,6 @@ export type OpenIn = 'current' | 'new'
 export type WallpaperFit = 'cover' | 'contain' | 'fill'
 export type PlateStyle = 'frosted' | 'adaptive' | 'none'
 export type LabelColor = 'auto' | 'light' | 'dark' | 'custom'
-export type GridAlign = 'start' | 'center' | 'end'
 export type HoverEffect = 'lift' | 'magnify' | 'none'
 export type SearchEngine = 'default' | 'custom'
 export const CLOCK_STYLES = [
@@ -53,8 +52,6 @@ export interface Settings {
     positionY: number
   }
   grid: {
-    columns: number
-    rows: number
     gapX: number
     gapY: number
     iconSize: number
@@ -65,9 +62,6 @@ export interface Settings {
     labelSize: number
     labelColor: LabelColor
     labelCustomColor: string
-    align: GridAlign
-    offsetY: number
-    maxWidth: number
     hover: HoverEffect
   }
   search: {
@@ -81,12 +75,9 @@ export interface Settings {
     customUrl: string
   }
   clock: {
-    visible: boolean
+    /** Style and size of the next clock added to the board. */
     style: ClockStyle
-    /** Widget size, for the faces that come in more than one (see FACES). */
     size: ClockSize
-    /** Place in the shortcut grid: the number of shortcuts before it. */
-    index: number
     hour24: boolean
     seconds: boolean
     /** Comma-separated city ids for the world clock. */
@@ -106,6 +97,9 @@ export interface Settings {
     visible: boolean
     position: MediaPosition
     style: PlayerStyle
+  }
+  widgets: {
+    units: 'c' | 'f'
   }
 }
 
@@ -129,8 +123,6 @@ export const DEFAULT_SETTINGS: Settings = {
     positionY: 50,
   },
   grid: {
-    columns: 6,
-    rows: 3,
     gapX: 28,
     gapY: 24,
     iconSize: 60,
@@ -142,9 +134,6 @@ export const DEFAULT_SETTINGS: Settings = {
     labelSize: 12,
     labelColor: 'auto',
     labelCustomColor: '#ffffff',
-    align: 'center',
-    offsetY: -4,
-    maxWidth: 960,
     hover: 'lift',
   },
   search: {
@@ -158,10 +147,8 @@ export const DEFAULT_SETTINGS: Settings = {
     customUrl: 'https://duckduckgo.com/?q=%s',
   },
   clock: {
-    visible: false,
     style: 'classic',
     size: 'medium',
-    index: 0,
     hour24: /h2[34]/.test(new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle ?? ''),
     seconds: true,
     cities: 'cupertino,tokyo,sydney,paris',
@@ -173,6 +160,7 @@ export const DEFAULT_SETTINGS: Settings = {
     widgets: true,
   },
   media: { visible: true, position: 'top-right', style: 'full' },
+  widgets: { units: navigator.language === 'en-US' ? 'f' : 'c' },
 }
 
 /** Numeric bounds, used by the sliders and to sanitise stored or imported values. */
@@ -183,11 +171,11 @@ export const LIMITS = {
     scale: [100, 200], positionX: [0, 100], positionY: [0, 100],
   },
   grid: {
-    columns: [2, 10], rows: [1, 6], gapX: [8, 64], gapY: [8, 64], iconSize: [40, 96], iconRadius: [0, 50],
-    plateOpacity: [0, 100], labelSize: [10, 15], offsetY: [-30, 30], maxWidth: [480, 1600],
+    gapX: [8, 64], gapY: [8, 64], iconSize: [40, 96], iconRadius: [0, 50],
+    plateOpacity: [0, 100], labelSize: [10, 15],
   },
   search: { width: [360, 820], height: [40, 64], glass: [0, 150] },
-  clock: { index: [0, 10_000], bigSize: [60, 140] },
+  clock: { bigSize: [60, 140] },
 } as const satisfies { [S in SectionKey]?: { [K in keyof Settings[S]]?: readonly [number, number] } }
 
 const ENUMS: { [S in SectionKey]?: { [K in keyof Settings[S]]?: readonly string[] } } = {
@@ -197,12 +185,12 @@ const ENUMS: { [S in SectionKey]?: { [K in keyof Settings[S]]?: readonly string[
   grid: {
     plate: ['frosted', 'adaptive', 'none'],
     labelColor: ['auto', 'light', 'dark', 'custom'],
-    align: ['start', 'center', 'end'],
     hover: ['lift', 'magnify', 'none'],
   },
   search: { engine: ['default', 'custom'] },
   clock: { style: CLOCK_STYLES, size: CLOCK_SIZES, bigStyle: BIG_CLOCK_STYLES, font: CLOCK_FONTS },
   media: { position: MEDIA_POSITIONS, style: ['full', 'compact'] },
+  widgets: { units: ['c', 'f'] },
 }
 
 /** Merges unknown input over the defaults, keeping only well-typed, in-range values. */
