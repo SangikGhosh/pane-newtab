@@ -1,9 +1,9 @@
 import { ArrowUp, ChevronDown } from 'lucide-react'
-import { useRef, useState, type FormEvent, type MouseEvent } from 'react'
+import { useState, type FormEvent, type MouseEvent } from 'react'
 import { useSettings } from '../../../state/settings'
 import { toast } from '../../../state/ui'
-import { useWidgets } from '../../../state/widgets'
 import { navigate } from '../../search/search'
+import { configureWidget } from '../actions'
 import { ASK_PROVIDERS, type AskProvider } from '../defs'
 import type { WidgetProps } from '../registry'
 import { askTarget, PROVIDERS } from './providers'
@@ -13,13 +13,14 @@ export const providerLogo = (provider: AskProvider) =>
   `https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=128&url=${encodeURIComponent(new URL(PROVIDERS[provider].home).origin)}`
 
 function Logo({ provider }: { provider: AskProvider }) {
-  return <img className="ask-logo" src={providerLogo(provider)} alt="" draggable={false} decoding="async" />
+  const [failed, setFailed] = useState(false)
+  if (failed) return <span className="ask-logo ask-logo-letter" aria-hidden>{PROVIDERS[provider].name.charAt(0)}</span>
+  return <img className="ask-logo" src={providerLogo(provider)} alt="" draggable={false} decoding="async" onError={() => setFailed(true)} />
 }
 
 export function AskWidget({ widget, size, preview }: WidgetProps<'ask'>) {
   const openIn = useSettings((s) => s.settings.general.openIn)
   const [question, setQuestion] = useState('')
-  const modifierRef = useRef(false)
   const { provider } = widget.config
 
   const ask = async (target: AskProvider, newTab: boolean) => {
@@ -30,13 +31,13 @@ export function AskWidget({ widget, size, preview }: WidgetProps<'ask'>) {
       const copied = await navigator.clipboard.writeText(text).then(() => true, () => false)
       toast(copied ? `Question copied — paste it into ${name}` : `Could not copy the question — open ${name} and type it`)
     }
-    navigate(url, newTab || openIn === 'new')
+    const inNewTab = newTab || openIn === 'new'
+    // Navigating this tab unloads the page, so leave the toast time to be read first.
+    if (copy && !inNewTab) await new Promise((resolve) => setTimeout(resolve, 900))
+    navigate(url, inNewTab)
   }
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    void ask(provider, modifierRef.current)
-  }
+  const submit = (event: FormEvent) => event.preventDefault()
 
   const launch = (event: MouseEvent, target: AskProvider) => void ask(target, event.metaKey || event.ctrlKey)
 
@@ -49,7 +50,7 @@ export function AskWidget({ widget, size, preview }: WidgetProps<'ask'>) {
           <select
             aria-label="AI provider"
             value={provider}
-            onChange={(e) => useWidgets.getState().update(widget.id, { config: { provider: e.target.value } })}
+            onChange={(e) => configureWidget(widget.id, { provider: ASK_PROVIDERS.find((p) => p === e.target.value) ?? provider })}
           >
             {ASK_PROVIDERS.map((p) => (
               <option key={p} value={p}>
@@ -72,10 +73,12 @@ export function AskWidget({ widget, size, preview }: WidgetProps<'ask'>) {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
-            modifierRef.current = e.metaKey || e.ctrlKey
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+            e.preventDefault()
+            if (!preview) void ask(provider, e.metaKey || e.ctrlKey)
           }}
         />
-        <button type="submit" className="ask-send" data-no-drag aria-label={`Ask ${PROVIDERS[provider].name}`}>
+        <button type="button" className="ask-send" data-no-drag aria-label={`Ask ${PROVIDERS[provider].name}`} onClick={(e) => launch(e, provider)}>
           <ArrowUp aria-hidden />
         </button>
       </div>
