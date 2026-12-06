@@ -12,10 +12,12 @@ import { menuPoint, shortcutMenu } from '../shortcuts/actions'
 import { ShortcutIconView } from '../shortcuts/ShortcutIconView'
 import type { BoardEntry } from './useBoard'
 
+// Fades `--presence`, not opacity: an ancestor with opacity below 1 is a backdrop root, so the glass inside would have nothing to blur.
+// The leaf surfaces read it in index.css.
 const presence = {
-  initial: { opacity: 0, scale: 0.8 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.8, transition: { duration: 0.18 } },
+  initial: { '--presence': 0, scale: 0.8 },
+  animate: { '--presence': 1, scale: 1 },
+  exit: { '--presence': 0, scale: 0.8, transition: { duration: 0.18 } },
 }
 
 /**

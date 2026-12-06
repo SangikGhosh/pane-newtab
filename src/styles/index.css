@@ -474,6 +474,16 @@ button {
   outline-offset: 4px;
   border-radius: calc(var(--r-group) * var(--squircle));
 }
+/*
+ * Items fade in and out through --presence (see items.tsx), applied to the leaf surfaces. Opacity on
+ * the item itself would make it a backdrop root, and the glass inside would lose its frost mid-fade.
+ * A clock with glass or embossed digits has glass inside its widget, so its layers fade one by one.
+ */
+.board-item :is(.tile-icon, .tile-label, .material),
+.board-item > .widget:not(.material, :has(.big-digits:not(.is-solid))),
+.board-item .widget:has(.big-digits:not(.is-solid)) :is(.big-digits:not(.is-solid) > *, .big-date) {
+  opacity: var(--presence, 1);
+}
 /* The dragged item's slot stays empty while the overlay carries it. Visibility, not opacity: Motion owns the item's opacity. */
 .board-item.is-lifted {
   visibility: hidden;
