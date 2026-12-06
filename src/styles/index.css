@@ -45,8 +45,6 @@
   --pad-menu: 5px;
 
   /* Layout */
-  --cols: 6;
-  --rows: 3;
   --gap-x: 28px;
   --gap-y: 24px;
   --icon-size: 60px;
@@ -54,9 +52,6 @@
   --plate-opacity: 0.78;
   --label-size: 12px;
   --label-display: block;
-  --grid-max-w: 960px;
-  --grid-justify: center;
-  --offset-y: -4vh;
   --search-w: 560px;
   --search-h: 48px;
   --search-glass: 1;
@@ -430,29 +425,6 @@ button {
   opacity: 0.7;
 }
 
-/* ───────────────────────── Shortcut grid ───────────────────────── */
-
-.grid-scroll {
-  --cell-w: calc(var(--icon-size) * 1.32);
-  --cell-h: calc(var(--icon-size) + 8px + var(--label-size) * 1.35 * var(--label-on, 1));
-  --pad: 14px;
-  width: min(
-    100vw - 32px,
-    var(--grid-max-w),
-    calc(var(--cols) * var(--cell-w) + (var(--cols) - 1) * var(--gap-x) + var(--pad) * 2)
-  );
-  max-height: calc(var(--rows) * var(--cell-h) + (var(--rows) - 1) * var(--gap-y) + var(--pad) * 2);
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
-  scroll-snap-type: y proximity;
-  overscroll-behavior: contain;
-  /* A widget growing above the shortcuts must not scroll them into its place. */
-  overflow-anchor: none;
-  margin-inline: -14px;
-  align-self: var(--grid-align, center);
-}
-
 /* Fades scroll edges where content is hidden; --fade-* are set by src/lib/useScrollFade.ts. */
 .scroll-fade[data-fade] {
   mask-image: linear-gradient(
@@ -464,26 +436,69 @@ button {
   );
 }
 
-.grid-scroll::-webkit-scrollbar {
-  display: none;
+/* ───────────────────────── Board ───────────────────────── */
+
+.board {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
-.grid {
+.board-track {
+  display: flex;
+  height: 100%;
+}
+
+.board-page {
   display: grid;
-  grid-template-columns: repeat(auto-fit, var(--cell-w));
-  /* Icons fill the gaps a widget leaves at the end of a row, as on a home screen. */
-  grid-auto-flow: row dense;
-  justify-content: var(--grid-justify);
-  column-gap: var(--gap-x);
-  row-gap: var(--gap-y);
-  padding: var(--pad);
+  flex: 0 0 100%;
+  place-content: center;
+  height: 100%;
   margin: 0;
   list-style: none;
 }
 
+.board-item {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.board-item > .tile,
+.board-item > .clock-cell {
+  width: 100%;
+}
+
+.page-dots {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  display: flex;
+  translate: -50% 0;
+}
+
+.page-dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.page-dot-fill {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(var(--wall-ink));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+.page-dot:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  border-radius: 50%;
+}
+
 .tile {
-  scroll-snap-align: start;
-  scroll-margin-top: var(--pad);
   touch-action: manipulation;
 }
 
@@ -1205,8 +1220,8 @@ button {
   container-type: size;
   display: grid;
   place-items: center;
-  width: calc(var(--span-c) * var(--cell-w) + (var(--span-c) - 1) * var(--gap-x));
-  height: calc(var(--span-r) * var(--cell-h) + (var(--span-r) - 1) * var(--gap-y));
+  width: 100%;
+  height: 100%;
   outline: none;
   touch-action: manipulation;
 }

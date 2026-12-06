@@ -115,7 +115,6 @@ export function computeAppearance(settings: Settings, wallpaper: WallpaperMeta, 
     '--plate-opacity': String(grid.plateOpacity / 100),
     '--label-size': `${grid.labelSize}px`,
     '--label-display': grid.showLabels ? 'block' : 'none',
-    '--label-on': grid.showLabels ? '1' : '0',
 
     '--search-w': `${search.width}px`,
     '--search-h': `${search.height}px`,

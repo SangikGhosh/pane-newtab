@@ -1,13 +1,12 @@
 import { Suspense, useEffect, useState, type MouseEvent } from 'react'
+import { Board } from './features/board/Board'
 import { MotionProvider } from './design/MotionProvider'
 import { SimpleClock } from './features/clock/BigClock'
 import { useAppearance } from './features/appearance/useAppearance'
 import { NowPlaying } from './features/media/NowPlaying'
-import { SearchBar } from './features/search/SearchBar'
 import { SettingsButton } from './features/settings/SettingsButton'
 import { SettingsPanel, ShortcutEditor } from './features/settings/lazy'
 import { backgroundMenu, menuPoint } from './features/shortcuts/actions'
-import { ShortcutGrid } from './features/shortcuts/ShortcutGrid'
 import { WallpaperDropZone } from './features/wallpaper/DropZone'
 import { Wallpaper } from './features/wallpaper/Wallpaper'
 import { useSettings } from './state/settings'
@@ -42,14 +41,7 @@ export function App() {
       <Wallpaper />
       <main className="fixed inset-0 flex items-center justify-center overflow-hidden px-6" onContextMenu={onContextMenu}>
         <h1 className="sr-only">New Tab</h1>
-        {simple ? (
-          <SimpleClock />
-        ) : (
-          <div className="flex max-h-full flex-col items-center gap-11" style={{ translate: '0 var(--offset-y)' }}>
-            <SearchBar />
-            <ShortcutGrid />
-          </div>
-        )}
+        {simple ? <SimpleClock /> : <Board />}
       </main>
       <NowPlaying />
       <SettingsButton />
