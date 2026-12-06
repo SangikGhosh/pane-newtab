@@ -16,6 +16,8 @@ npm run build
 3. Click **Load unpacked** and choose the `dist` folder.
 4. Open a new tab. Chrome asks once whether to keep the new tab page; choose **Keep it**.
 
+**Upgrading from a build without the board:** the new build has a different extension ID, so Chrome starts it empty. Before loading it, open **Settings → Advanced** in the old build and export a backup with images. After loading the new build, import that backup; your shortcuts, clock and wallpapers come across and are arranged on the board as they were.
+
 After changing the source, run `npm run build` again and click the reload icon on the extension's card.
 
 `npm run dev` serves the page at `http://localhost:5173` for UI work. Outside the extension, storage falls back to `localStorage`, searches go to Google, and Chrome's favicon cache is unavailable.

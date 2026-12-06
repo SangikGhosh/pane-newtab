@@ -2,9 +2,12 @@ import { clearBootSnapshot } from '../features/appearance/appearance'
 import { isExtension } from '../lib/env'
 import { assetClearAll, assetDelete, assetKeys } from '../lib/idb'
 import { onExternalChange, storageClear, storageGet, storageSet } from '../lib/storage'
+import { ADD_ID, SEARCH_ID, sanitizeLayout, useLayout } from './layout'
+import { migrateToBoard } from './migrate'
 import { sanitizeSettings, useSettings } from './settings'
 import { sanitizeShortcuts, seedShortcuts, useShortcuts } from './shortcuts'
 import { findWallpaper, sanitizeWallpapers, useWallpapers } from './wallpapers'
+import { sanitizeWidgets, useWidgets } from './widgets'
 
 /*
  * Bridges the Zustand stores and chrome.storage.local:
@@ -12,19 +15,32 @@ import { findWallpaper, sanitizeWallpapers, useWallpapers } from './wallpapers'
  * changes made in other open tabs.
  */
 
-const KEYS = ['settings', 'shortcuts', 'wallpapers'] as const
+const KEYS = ['settings', 'shortcuts', 'wallpapers', 'widgets', 'layout'] as const
 type Key = (typeof KEYS)[number]
+
+/** Ids a layout entry may refer to; anything else is left over from a removed item. */
+const boardIds = () =>
+  new Set([
+    SEARCH_ID,
+    ADD_ID,
+    ...useShortcuts.getState().shortcuts.map((s) => s.id),
+    ...useWidgets.getState().widgets.map((w) => w.id),
+  ])
 
 const read: Record<Key, () => unknown> = {
   settings: () => useSettings.getState().settings,
   shortcuts: () => useShortcuts.getState().shortcuts,
   wallpapers: () => useWallpapers.getState().user,
+  widgets: () => useWidgets.getState().widgets,
+  layout: () => useLayout.getState().positions,
 }
 
 const apply: Record<Key, (value: unknown) => void> = {
   settings: (value) => useSettings.getState().replace(sanitizeSettings(value)),
   shortcuts: (value) => useShortcuts.setState({ shortcuts: sanitizeShortcuts(value) }),
   wallpapers: (value) => useWallpapers.setState({ user: sanitizeWallpapers(value) }),
+  widgets: (value) => useWidgets.setState({ widgets: sanitizeWidgets(value, useSettings.getState().settings) }),
+  layout: (value) => useLayout.setState({ positions: sanitizeLayout(value, boardIds()) }),
 }
 
 const lastSynced: Partial<Record<Key, string>> = {}
@@ -92,12 +108,27 @@ export async function hydrate(): Promise<void> {
   const { settings, update } = useSettings.getState()
   if (!findWallpaper(settings.wallpaper.activeId)) update('wallpaper', { activeId: 'dusk' })
 
+  const migrate = stored.layout === undefined
+  if (migrate) {
+    const { widgets, positions } = migrateToBoard(stored.settings, useShortcuts.getState().shortcuts, settings)
+    useWidgets.setState({ widgets })
+    useLayout.setState({ positions })
+  } else {
+    apply.widgets(stored.widgets)
+    apply.layout(stored.layout)
+  }
+
   for (const key of KEYS) lastSynced[key] = serialize(stored[key])
   if (firstRun) schedule('shortcuts')
+  // Writes the board and the settings without the old grid and clock keys; unchanged values are skipped.
+  if (migrate) KEYS.forEach(schedule)
+  else schedule('layout')
 
   useSettings.subscribe((s, prev) => s.settings !== prev.settings && schedule('settings'))
   useShortcuts.subscribe((s, prev) => s.shortcuts !== prev.shortcuts && schedule('shortcuts'))
   useWallpapers.subscribe((s, prev) => s.user !== prev.user && schedule('wallpapers'))
+  useWidgets.subscribe((s, prev) => s.widgets !== prev.widgets && schedule('widgets'))
+  useLayout.subscribe((s, prev) => s.positions !== prev.positions && schedule('layout'))
 
   addEventListener('pagehide', flush)
   // Write before another window can open a new tab that would read the old values.

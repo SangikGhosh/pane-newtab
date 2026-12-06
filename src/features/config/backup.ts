@@ -1,7 +1,10 @@
 import { assetGet, assetPut, type AssetStore } from '../../lib/idb'
 import { DEFAULT_WALLPAPER_ID, sanitizeSettings, useSettings } from '../../state/settings'
+import { ADD_ID, SEARCH_ID, sanitizeLayout, useLayout } from '../../state/layout'
+import { migrateToBoard } from '../../state/migrate'
 import { sanitizeShortcuts, useShortcuts } from '../../state/shortcuts'
 import { findWallpaper, sanitizeWallpapers, useWallpapers } from '../../state/wallpapers'
+import { sanitizeWidgets, useWidgets } from '../../state/widgets'
 
 const FORMAT = 'pane-backup'
 type Assets = Partial<Record<AssetStore, Record<string, string>>>
@@ -28,6 +31,8 @@ export async function exportBackup(includeImages: boolean): Promise<void> {
   const { settings } = useSettings.getState()
   const { shortcuts } = useShortcuts.getState()
   const { user } = useWallpapers.getState()
+  const { widgets } = useWidgets.getState()
+  const { positions: layout } = useLayout.getState()
   let assets: Assets | undefined
 
   if (includeImages) {
@@ -42,7 +47,7 @@ export async function exportBackup(includeImages: boolean): Promise<void> {
     }
   }
 
-  const backup = { format: FORMAT, version: 1, exportedAt: new Date().toISOString(), settings, shortcuts, wallpapers: user, assets }
+  const backup = { format: FORMAT, version: 1, exportedAt: new Date().toISOString(), settings, shortcuts, wallpapers: user, widgets, layout, assets }
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
@@ -51,7 +56,7 @@ export async function exportBackup(includeImages: boolean): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 5000)
 }
 
-/** Restores a backup: settings and shortcuts are replaced, wallpapers are merged. */
+/** Restores a backup: settings, shortcuts, widgets and layout are replaced, wallpapers are merged. */
 export async function importBackup(file: File): Promise<string> {
   let data: Record<string, unknown>
   try {
@@ -85,7 +90,14 @@ export async function importBackup(file: File): Promise<string> {
   const settings = sanitizeSettings(data.settings)
   if (!findWallpaper(settings.wallpaper.activeId, wallpapers)) settings.wallpaper.activeId = DEFAULT_WALLPAPER_ID
 
+  // A backup from before the board has no layout, so its stack is converted from its old grid and clock keys.
+  let widgets = sanitizeWidgets(data.widgets, settings)
+  let layout = sanitizeLayout(data.layout, new Set([SEARCH_ID, ADD_ID, ...shortcuts.map((s) => s.id), ...widgets.map((w) => w.id)]))
+  if (data.layout === undefined) ({ widgets, positions: layout } = migrateToBoard(data.settings, shortcuts, settings))
+
   useWallpapers.setState({ user: wallpapers })
+  useWidgets.setState({ widgets })
+  useLayout.setState({ positions: layout })
   useShortcuts.setState({ shortcuts })
   useSettings.getState().replace(settings)
   return `Restored ${shortcuts.length} shortcut${shortcuts.length === 1 ? '' : 's'}${imported.length ? ` and ${imported.length} wallpaper${imported.length === 1 ? '' : 's'}` : ''}`
