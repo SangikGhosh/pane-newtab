@@ -6,7 +6,9 @@ import { toast, useUI, type MenuEntry } from '../../state/ui'
 import { newWidget, useWidgets } from '../../state/widgets'
 import { dropAt, toPlacement } from '../board/layout'
 import { faceSize, faceSizes } from '../clock/spans'
+import { isExtension } from '../../lib/env'
 import { WIDGET_DEFS, widgetSpan, type Widget, type WidgetSize, type WidgetType } from './defs'
+import { requestStocksAccess } from './stocks/yahoo'
 
 export const SIZE_LABELS: Record<WidgetSize, string> = { small: 'Small', medium: 'Medium', large: 'Large' }
 
@@ -22,7 +24,9 @@ export function shownSize(widget: Widget, cols: number): WidgetSize {
   return widget.type === 'clock' ? faceSize(widget.config.style, widget.size, cols) : widget.size
 }
 
+/** Adding a Stocks widget asks for Yahoo access; this runs inside the click, so nothing may be awaited before the request. */
 export function addWidget(type: WidgetType, at?: BoardCell): Widget {
+  if (type === 'stocks' && isExtension) void requestStocksAccess()
   const widget = newWidget(type, useSettings.getState().settings)
   placeOnBoard(widget.id, widgetSpan(widget, useBoardUI.getState().grid.cols), at)
   useWidgets.getState().add(widget)
