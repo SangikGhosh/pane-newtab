@@ -481,10 +481,14 @@ button {
  */
 .board-item :is(.tile-icon, .tile-label, .material),
 .board-item > .widget:not(.material, :has(.big-digits:not(.is-solid))),
-.board-item .widget:has(.big-digits:not(.is-solid)) :is(.big-digits:not(.is-solid) > *, .big-date) {
+.board-item .widget:has(.big-digits:not(.is-solid)) :is(.big-digits:not(.is-solid) > *, .lock-widget-date) {
   opacity: var(--presence, 1);
 }
-/* The dragged item's slot stays empty while the overlay carries it. Visibility, not opacity: Motion owns the item's opacity. */
+/* The grip's opacity is its hidden state, so its fade is a filter. */
+.board-item .widget:has(.big-digits:not(.is-solid)) .widget-grip {
+  filter: opacity(var(--presence, 1));
+}
+/* The dragged item's slot stays empty while the overlay carries it. Visibility, not opacity: the fade owns the item's opacity. */
 .board-item.is-lifted {
   visibility: hidden;
 }
@@ -712,7 +716,7 @@ button {
 }
 .add-tile .tile-link:hover .tile-label,
 .add-tile .tile-link:focus-visible .tile-label {
-  opacity: 1;
+  opacity: var(--presence, 1);
 }
 
 /* ───────────────────────── Chrome buttons ───────────────────────── */
