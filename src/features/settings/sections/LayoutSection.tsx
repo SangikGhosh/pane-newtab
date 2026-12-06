@@ -35,7 +35,8 @@ export function LayoutSection() {
         {grid.plate !== 'none' && (
           <SliderRow label="Background opacity" value={grid.plateOpacity} min={L.plateOpacity[0]} max={L.plateOpacity[1]} defaultValue={D.plateOpacity} format={(v) => `${v}%`} onChange={(plateOpacity) => set({ plateOpacity })} />
         )}
-        <SliderRow label="Corner radius" value={grid.iconRadius} min={L.iconRadius[0]} max={L.iconRadius[1]} defaultValue={D.iconRadius} format={(v) => `${v}%`} onChange={(iconRadius) => set({ iconRadius })} />
+        {/* Stored as a CSS radius (50% = fully round) but shown from 0% square to 100% round. */}
+        <SliderRow label="Corner radius" value={grid.iconRadius} min={L.iconRadius[0]} max={L.iconRadius[1]} step={0.5} defaultValue={D.iconRadius} format={(v) => `${Math.round(v * 2)}%`} onChange={(iconRadius) => set({ iconRadius })} />
         <SegmentedRow
           label="On hover"
           value={grid.hover}

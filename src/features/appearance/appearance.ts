@@ -40,6 +40,17 @@ function pastel([r, g, b]: RGB): RGB {
 }
 
 /** Lightness of the wallpaper as actually displayed: after brightness, contrast and the dim overlay. */
+/** Squircle radius 1.528 × nominal, capped at 50%; mirrors --squircle in index.css. */
+const SQUIRCLE_CAP = 50 / 1.528
+
+/**
+ * A squircle maxes out its radius at SQUIRCLE_CAP and is still not a circle, so past that the
+ * corner eases from squircle (superellipse 2) to round (1), ending fully round at 50%.
+ */
+function iconCorner(radius: number): string {
+  return `superellipse(${(2 - clamp((radius - SQUIRCLE_CAP) / (50 - SQUIRCLE_CAP), 0, 1)).toFixed(3)})`
+}
+
 export function displayedLightness(lightness: number, wp: Settings['wallpaper']): number {
   const brightened = lightnessFromY(Math.min(1, yFromLightness(lightness) * (wp.brightness / 100)))
   const contrasted = clamp(0.5 + (brightened - 0.5) * (wp.contrast / 100), 0, 1)
@@ -102,6 +113,7 @@ export function computeAppearance(settings: Settings, wallpaper: WallpaperMeta, 
     '--gap-y': `${grid.gapY}px`,
     '--icon-size': `${grid.iconSize}px`,
     '--icon-radius': `${grid.iconRadius}%`,
+    '--icon-corner': iconCorner(grid.iconRadius),
     '--plate-opacity': String(grid.plateOpacity / 100),
     '--label-size': `${grid.labelSize}px`,
     '--label-display': grid.showLabels ? 'block' : 'none',
