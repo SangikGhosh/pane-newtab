@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WidgetConfigs } from '../defs'
-import { finished, pause, remaining, reset, skip, start } from './focus'
+import { finished, pause, remaining, reset, setLength, skip, start } from './focus'
 
 const idle: WidgetConfigs['focus'] = { focusMin: 25, breakMin: 5, phase: 'focus', endsAt: null, remainingMs: 25 * 60000 }
 
@@ -47,5 +47,25 @@ describe('focus timer', () => {
 
   it('reset restores the full length of the current phase', () => {
     expect(reset(pause(start(idle, 0), 1000))).toEqual(idle)
+  })
+})
+
+describe('setLength', () => {
+  it('sets a clamped length and resets an idle current phase', () => {
+    expect(setLength({ ...idle, remainingMs: 1000 }, 'focusMin', '30')).toMatchObject({ focusMin: 30, remainingMs: 30 * 60000 })
+    expect(setLength(idle, 'focusMin', '500')?.focusMin).toBe(120)
+    expect(setLength(idle, 'breakMin', '0')?.breakMin).toBe(1)
+  })
+
+  it('leaves the running timer and the other phase alone', () => {
+    const running = start(idle, 0)
+    expect(setLength(running, 'focusMin', '30')).toMatchObject({ focusMin: 30, endsAt: running.endsAt, remainingMs: running.remainingMs })
+    expect(setLength(idle, 'breakMin', '10')).toMatchObject({ breakMin: 10, remainingMs: 25 * 60000 })
+  })
+
+  it('is null for an empty or invalid draft, so the old value is kept', () => {
+    expect(setLength(idle, 'focusMin', '')).toBeNull()
+    expect(setLength(idle, 'focusMin', ' ')).toBeNull()
+    expect(setLength(idle, 'focusMin', 'abc')).toBeNull()
   })
 })

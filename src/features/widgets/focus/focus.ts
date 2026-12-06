@@ -19,3 +19,12 @@ export const pause = (c: Focus, now: number): Focus =>
 export const reset = (c: Focus): Focus => ({ ...c, endsAt: null, remainingMs: phaseMs(c) })
 
 export const skip = (c: Focus): Focus => reset({ ...c, phase: c.phase === 'focus' ? 'break' : 'focus' })
+
+/** The config with a phase length from typed text, clamped to 1-120 minutes; `null` if the text is not a number. */
+export function setLength(c: Focus, key: 'focusMin' | 'breakMin', text: string): Focus | null {
+  const minutes = Math.round(Number(text))
+  if (!text.trim() || !Number.isFinite(minutes)) return null
+  const next = { ...c, [key]: Math.min(120, Math.max(1, minutes)) }
+  const isCurrentPhase = (key === 'focusMin') === (c.phase === 'focus')
+  return c.endsAt === null && isCurrentPhase ? reset(next) : next
+}
