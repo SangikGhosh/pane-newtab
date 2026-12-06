@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "vitest run",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "wallpapers": "python3 scripts/generate-assets.py"
@@ -34,6 +35,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12"
   }
 }
