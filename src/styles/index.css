@@ -1992,7 +1992,8 @@ button {
   align-items: center;
   gap: 12px;
 }
-.is-compact .np-transport {
+/* Sized by the mini controls' own wrapper, not the player's state, so each set keeps its size while it fades out. */
+.np-mini .np-transport {
   gap: 2px;
 }
 .np-btn {
@@ -2034,7 +2035,7 @@ button {
   width: 48px;
   height: 48px;
 }
-.is-compact .np-btn {
+.np-mini .np-btn {
   width: 34px;
   height: 34px;
 }
@@ -2042,7 +2043,7 @@ button {
   width: 30px;
   height: 24px;
 }
-.is-compact .np-skip {
+.np-mini .np-skip {
   width: 24px;
   height: 20px;
 }
@@ -2051,7 +2052,7 @@ button {
   width: 30px;
   height: 30px;
 }
-.is-compact .np-pp {
+.np-mini .np-pp {
   width: 24px;
   height: 24px;
 }
@@ -3146,10 +3147,10 @@ button {
 .st-allow:hover {
   background: rgb(var(--ink) / 0.16);
 }
-[data-up='true'] {
+.st [data-up='true'] {
   --tone: var(--up);
 }
-[data-up='false'] {
+.st [data-up='false'] {
   --tone: var(--down);
 }
 .st-tile {

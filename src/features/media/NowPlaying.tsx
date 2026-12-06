@@ -196,7 +196,7 @@ function Player({ session, onHold, onHide }: { session: MediaSession; onHold: (h
                   <Bars playing={session.playing} />
                 </m.div>
               ) : (
-                <m.div key="mini" {...SWAP}>
+                <m.div key="mini" className="np-mini" {...SWAP}>
                   <Transport session={session} compact />
                 </m.div>
               )}

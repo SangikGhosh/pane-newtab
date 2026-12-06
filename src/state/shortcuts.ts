@@ -27,8 +27,6 @@ interface ShortcutsState {
   update: (id: string, patch: Partial<Omit<Shortcut, 'id'>>) => void
   remove: (id: string) => { shortcut: Shortcut; index: number } | null
   restore: (shortcut: Shortcut, index: number) => void
-  /** Puts the shortcuts in the order of `ids`. */
-  arrange: (ids: string[]) => void
 }
 
 export const useShortcuts = create<ShortcutsState>()((set, get) => ({
@@ -52,12 +50,6 @@ export const useShortcuts = create<ShortcutsState>()((set, get) => ({
       const next = [...state.shortcuts]
       next.splice(Math.min(index, next.length), 0, shortcut)
       return { shortcuts: next }
-    }),
-  arrange: (ids) =>
-    set((state) => {
-      const byId = new Map(state.shortcuts.map((s) => [s.id, s]))
-      const next = ids.flatMap((id) => byId.get(id) ?? [])
-      return next.length === state.shortcuts.length ? { shortcuts: next } : state
     }),
 }))
 

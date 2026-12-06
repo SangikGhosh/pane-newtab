@@ -39,7 +39,6 @@ function pastel([r, g, b]: RGB): RGB {
   return [r1!, g1!, b1!].map((v) => Math.round((v + m) * 255)) as RGB
 }
 
-/** Lightness of the wallpaper as actually displayed: after brightness, contrast and the dim overlay. */
 /** Squircle radius 1.528 × nominal, capped at 50%; mirrors --squircle in index.css. */
 const SQUIRCLE_CAP = 50 / 1.528
 
@@ -51,6 +50,7 @@ function iconCorner(radius: number): string {
   return `superellipse(${(2 - clamp((radius - SQUIRCLE_CAP) / (50 - SQUIRCLE_CAP), 0, 1)).toFixed(3)})`
 }
 
+/** Lightness of the wallpaper as actually displayed: after brightness, contrast and the dim overlay. */
 export function displayedLightness(lightness: number, wp: Settings['wallpaper']): number {
   const brightened = lightnessFromY(Math.min(1, yFromLightness(lightness) * (wp.brightness / 100)))
   const contrasted = clamp(0.5 + (brightened - 0.5) * (wp.contrast / 100), 0, 1)

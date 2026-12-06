@@ -1,5 +1,4 @@
-import { CLOCK_STYLES } from '../../../state/settings'
-import { useSettings } from '../../../state/settings'
+import { CLOCK_STYLES, useSettings } from '../../../state/settings'
 import { ClockFace, FACES } from '../../clock/faces'
 import { useNow } from '../../clock/time'
 import { configureWidget } from '../actions'
