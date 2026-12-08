@@ -28,9 +28,10 @@ export function pageGrid(viewport: { width: number; height: number }, m: Metrics
   }
 }
 
+/** Cells the search bar covers; one more when needed so equal columns are left either side and it sits in the exact middle. */
 export function searchSpan(search: Settings['search'], m: Metrics, grid: PageGrid): Span {
-  const w = Math.ceil((search.width + m.gapX) / m.pitchX)
-  return { w: Math.min(Math.max(w, 1), grid.cols), h: 1 }
+  const w = Math.min(Math.max(Math.ceil((search.width + m.gapX) / m.pitchX), 1), grid.cols)
+  return { w: (grid.cols - w) % 2 ? w + 1 : w, h: 1 }
 }
 
 /** Nearest cell for a dragged item's top-left, in pixels from the page grid's origin. */

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   anchor,
   clampSpan,
+  centerX,
   dropAt,
+  dropCentered,
+  dropMid,
+  nearMid,
   pageCount,
   placeNew,
   resolveLayout,
@@ -140,5 +144,73 @@ describe('layout', () => {
   it('is deterministic', () => {
     const items = [item('a', 0, 0), item('b', 0, 0), item('c', 9, 9), { id: 'd', span: { w: 2, h: 2 } }]
     expect(resolveLayout(items, grid)).toEqual(resolveLayout(items, grid))
+  })
+})
+
+describe('centred items', () => {
+  const bar = { w: 4, h: 1 }
+
+  it('stay in the middle columns whatever their saved column, keeping their row', () => {
+    const [search] = resolveLayout([{ ...item('search', -5, -2, 0, bar), centered: true }], grid)
+    expect(search).toMatchObject({ x: centerX(bar, grid), y: anchor(grid).y - 2 })
+    expect(centerX(bar, grid) * 2 + bar.w).toBe(grid.cols)
+  })
+
+  it('are placed before other items, which move aside', () => {
+    const result = resolveLayout([item('a', 0, 0), { ...item('search', 0, 0, 0, bar), centered: true }], grid)
+    expect(byId(result, 'search')).toMatchObject({ x: 3, y: 3 })
+    expect(byId(result, 'a').y === 3 && byId(result, 'a').x >= 3 && byId(result, 'a').x < 7).toBe(false)
+  })
+
+  it('without a saved position, sit in the middle of the first page', () => {
+    const [search] = resolveLayout([{ id: 'search', span: bar, centered: true }], grid)
+    expect(search).toMatchObject({ page: 0, x: 3, y: anchor(grid).y })
+  })
+
+  it('dropCentered keeps the middle columns and takes the nearest free row', () => {
+    expect(dropCentered([], bar, 0, 1, grid)).toMatchObject({ x: 3, y: 1 })
+    expect(dropCentered([placed('a', 0, 4, 1)], bar, 0, 1, grid)).toMatchObject({ x: 3, y: 0 })
+  })
+
+  it('tidyPage leaves kept items where they are and packs the rest around them', () => {
+    const list = [{ ...placed('search', 0, 3, 3), ...bar }, placed('a', 0, 0, 0), placed('b', 0, 9, 5)]
+    const cells = tidyPage(list, 0, grid, ['search'])
+    expect(cells.has('search')).toBe(false)
+    for (const id of ['a', 'b']) {
+      const { x, y } = cells.get(id)!
+      expect(y === 3 && x >= 3 && x < 7).toBe(false)
+    }
+  })
+})
+
+describe('items in the exact middle', () => {
+  const clock = { w: 5, h: 2 }
+  const mid = (dy = 0, span = clock): BoardItem => ({ id: 'clock', span, saved: { page: 0, dx: 0, dy, mid: true } })
+
+  it('sit half a cell over when the free columns are odd, taking both columns they overlap', () => {
+    const [p] = resolveLayout([mid()], grid)
+    expect(p).toMatchObject({ x: 2, w: 5, half: true })
+    const blocked = resolveLayout([mid(), item('a', 2, 0)], grid)
+    expect(byId(blocked, 'a')).not.toMatchObject({ x: 7, y: 3 })
+  })
+
+  it('need no shift when the free columns are even, and follow the middle when the page changes width', () => {
+    expect(resolveLayout([mid(0, { w: 4, h: 2 })], grid)[0]).toMatchObject({ x: 3 })
+    expect(resolveLayout([mid(0, { w: 4, h: 2 })], grid)[0]!.half).toBeUndefined()
+    expect(resolveLayout([mid()], { cols: 9, rows: 6 })[0]).toMatchObject({ x: 2 })
+    expect(resolveLayout([mid()], { cols: 9, rows: 6 })[0]!.half).toBeUndefined()
+  })
+
+  it('snap only close to the middle', () => {
+    expect(nearMid(2.5, clock, grid)).toBe(true)
+    expect(nearMid(2.7, clock, grid)).toBe(true)
+    expect(nearMid(2, clock, grid)).toBe(false)
+    expect(nearMid(0, { w: 10, h: 1 }, grid)).toBe(false)
+  })
+
+  it('a drop there needs both overlapped columns free', () => {
+    expect(dropMid([], clock, 0, 1, grid)).toMatchObject({ x: 2, y: 1, half: true })
+    expect(dropMid([placed('a', 0, 7, 1)], clock, 0, 1, grid)).toBeNull()
+    expect(dropMid([placed('a', 0, 7, 3)], clock, 0, 1, grid)).not.toBeNull()
   })
 })

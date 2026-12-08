@@ -69,25 +69,56 @@ export function shapeMap(mask: HTMLCanvasElement, depth: number): string {
 
 const CHANNELS =['1 0 0 0 0 0 0 0 0 0 0 0 0 0 0', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0']
 
-/**
- * A backdrop-filter that displaces through `map`, stretched over the element's box: a surface
- * changing size carries its lens along with it until the next map fits it exactly.
- */
-export function lensBackdrop({ map, strength, blur, aberration = 2 }: { map: string; strength: number; blur: number; aberration?: number }): string {
+const FILTER_ATTRS = { x: '0', y: '0', width: '1', height: '1', 'color-interpolation-filters': 'sRGB' }
+
+/** The lens's filter primitives: `map` stretched over the element's box, then displacing what is behind it. */
+function lensPrimitives(map: string, strength: number, aberration: number): string {
   // Red bends most and blue least, each channel kept alone and then added back together.
   const passes = CHANNELS.map(
     (matrix, i) =>
       `<feDisplacementMap in="SourceGraphic" in2="map" scale="${strength + aberration * (2 - i)}" xChannelSelector="R" yChannelSelector="G"/>` +
       `<feColorMatrix values="${matrix} 0 0 0 1 0" result="c${i}"/>`,
   ).join('')
-  const filter = svgData(
-    '<svg xmlns="http://www.w3.org/2000/svg"><filter id="lens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">' +
-      `<feImage href="${map}" preserveAspectRatio="none" result="map"/>` +
-      `${passes}<feBlend in="c0" in2="c1" mode="screen"/><feBlend in2="c2" mode="screen"/></filter></svg>`,
-  )
+  return `<feImage href="${map}" preserveAspectRatio="none" result="map"/>${passes}<feBlend in="c0" in2="c1" mode="screen"/><feBlend in2="c2" mode="screen"/>`
+}
+
+/** The backdrop-filter around a lens filter at `url`. */
+function lensCss(url: string, blur: number): string {
   // The Glass Blur setting (--mat-blur) scales the frost, and past 100% adds plain frosting fast.
   const frost = (px: number) => `calc(${px}px * var(--mat-blur, 1) + max(0px, (var(--mat-blur, 1) - 1) * ${px * 10}px))`
-  return `blur(${frost(blur / 2)}) url("${filter}#lens") blur(${frost(blur)}) brightness(1.1) saturate(1.5)`
+  return `blur(${frost(blur / 2)}) ${url} blur(${frost(blur)}) brightness(1.1) saturate(1.5)`
+}
+
+/**
+ * A backdrop-filter that displaces through `map`, stretched over the element's box, as a
+ * self-contained data URL: for a surface whose shape does not change while it is shown.
+ */
+export function lensBackdrop({ map, strength, blur, aberration = 2 }: { map: string; strength: number; blur: number; aberration?: number }): string {
+  const attrs = Object.entries(FILTER_ATTRS).map(([k, v]) => `${k}="${v}"`).join(' ')
+  const filter = svgData(`<svg xmlns="http://www.w3.org/2000/svg"><filter id="lens" ${attrs}>${lensPrimitives(map, strength, aberration)}</filter></svg>`)
+  return lensCss(`url("${filter}#lens")`, blur)
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg'
+let filterHost: SVGSVGElement | null = null
+let filterCount = 0
+
+/**
+ * A lens filter kept in the page rather than in a data URL, so its map can be swapped on every
+ * frame of a resize: a new data URL filter is a new document Chrome loads before it applies it.
+ */
+function liveFilter(): SVGFilterElement {
+  if (!filterHost?.isConnected) {
+    filterHost = document.createElementNS(SVG_NS, 'svg')
+    filterHost.setAttribute('aria-hidden', 'true')
+    filterHost.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none'
+    document.body.append(filterHost)
+  }
+  const filter = document.createElementNS(SVG_NS, 'filter')
+  filter.id = `lg-lens-${++filterCount}`
+  for (const [k, v] of Object.entries(FILTER_ATTRS)) filter.setAttribute(k, v)
+  filterHost.append(filter)
+  return filter
 }
 
 /** Whether liquid glass is on: the app setting, and neither kind of reduced transparency. */
@@ -112,7 +143,8 @@ export function useLiquidGlass(
     if (!el || !enabled) return
     let pressed = false
     let built = ''
-    let timer = 0
+    let kind = ''
+    const filter = liveFilter()
     const update = () => {
       const width = el.offsetWidth
       const height = el.offsetHeight
@@ -127,7 +159,15 @@ export function useLiquidGlass(
       const small = lens ? lens === 'small' : short < 80
       const depth = (small ? 5 : 10) / (pressed ? 0.7 : 1)
       const map = rectMap(width, height, radius, depth)
-      el.style.setProperty('--lg-backdrop', lensBackdrop({ map, strength: small ? 40 : 100, blur: frost ?? (small ? 1 : 2) }))
+      const strength = small ? 40 : 100
+      const blur = frost ?? (small ? 1 : 2)
+      if (kind !== `${strength} ${blur}`) {
+        kind = `${strength} ${blur}`
+        filter.innerHTML = lensPrimitives(map, strength, 2)
+        el.style.setProperty('--lg-backdrop', lensCss(`url("#${filter.id}")`, blur))
+      } else {
+        filter.firstElementChild!.setAttribute('href', map)
+      }
     }
     const hold = (down: boolean) => () => {
       if (pressed === down) return
@@ -139,14 +179,9 @@ export function useLiquidGlass(
 
     el.classList.add('liquid')
     update()
-    // The lens stretches with the surface, so while its size animates the old map scales along and a
-    // new one is built only once the size settles (as DigitArt does). Swapping the filter mid-animation
-    // made the refraction step every few frames, and each new filter costs the GPU a whole pass.
-    const onResize = () => {
-      clearTimeout(timer)
-      timer = window.setTimeout(update, 120)
-    }
-    const observer = new ResizeObserver(onResize)
+    // Refit on every frame of a resize, before it paints: a lens stretched to the new size until the
+    // size settled bent the backdrop too far while the surface grew, then jumped once it was rebuilt.
+    const observer = new ResizeObserver(update)
     observer.observe(el)
     if (press) {
       el.addEventListener('pointerdown', down)
@@ -155,7 +190,7 @@ export function useLiquidGlass(
     }
     return () => {
       observer.disconnect()
-      clearTimeout(timer)
+      filter.remove()
       el.removeEventListener('pointerdown', down)
       el.removeEventListener('pointerleave', up)
       window.removeEventListener('pointerup', up)

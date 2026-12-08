@@ -7,7 +7,7 @@ Pane's extension ID is fixed by the `key` in `public/manifest.json`:
 - Extension ID: `nlomlpjjlmfokkihpodlhkeccpljhfkm`
 - Redirect URI: `https://nlomlpjjlmfokkihpodlhkeccpljhfkm.chromiumapp.org/`
 
-Settings › Widgets › Connections shows the same redirect URI with a Copy button.
+The Today page in Settings › Widgets shows the same redirect URI with a Copy button.
 
 ## Steps
 
@@ -22,11 +22,11 @@ Settings › Widgets › Connections shows the same redirect URI with a Copy but
 4. Open **APIs & Services › Credentials**, click **Create credentials › OAuth client ID** and choose the application type **Web application**.
 5. Under **Authorized redirect URIs**, add exactly `https://nlomlpjjlmfokkihpodlhkeccpljhfkm.chromiumapp.org/` (including the trailing slash). Leave the JavaScript origins empty.
 6. Click **Create** and copy the **Client ID** (it ends in `.apps.googleusercontent.com`). You don't need the client secret.
-7. In Pane, open **Settings › Widgets › Connections**, paste the Client ID into **Client ID** and click **Connect**.
+7. In Pane, open **Settings › Widgets**, choose **Today**, paste the Client ID into **Client ID** and click **Connect**.
 8. Pick your account and allow read-only access. Google may warn that the app isn't verified; this is expected for an app in Testing, so continue.
 
 ## Notes
 
-- Apps in Testing get tokens that Google may expire after 7 days of refresh, so you might need to click **Reconnect** on a Calendar or Today widget now and then.
+- Apps in Testing get tokens that Google may expire after 7 days of refresh, so you might need to click **Reconnect** on a Today widget now and then.
 - To revoke access, use **Disconnect** in Pane, then remove Pane at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 - The Client ID is stored on this device only, apart from your settings, and isn't included in backups.

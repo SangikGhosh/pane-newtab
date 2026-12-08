@@ -1,10 +1,11 @@
 import { AnimatePresence, m } from 'motion/react'
-import { AudioLines, Image, LayoutDashboard, LayoutGrid, Palette, Search, Settings2, Wrench, X, type LucideIcon } from 'lucide-react'
+import { AudioLines, Expand, Image, LayoutDashboard, LayoutGrid, Palette, Search, Settings2, Shrink, Wrench, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ComponentType, type CSSProperties } from 'react'
 import { spring } from '../../design/motion'
 import { useLiquidGlass } from '../../lib/liquidGlass'
 import { useEscape } from '../../lib/useEscape'
 import { useScrollFade } from '../../lib/useScrollFade'
+import { useSettings } from '../../state/settings'
 import { useUI, type SettingsSection } from '../../state/ui'
 import { AdvancedSection } from './sections/AdvancedSection'
 import { AppearanceSection } from './sections/AppearanceSection'
@@ -40,6 +41,9 @@ function Panel() {
   const section = useUI((s) => s.section)
   const setSection = useUI((s) => s.setSection)
   const close = useUI((s) => s.closeSettings)
+  const simple = useSettings((s) => s.settings.clock.simple)
+  const SimpleIcon = simple ? Shrink : Expand
+  const simpleLabel = simple ? 'Exit Simple Mode' : 'Enter Simple Mode'
   const index = Math.max(0, SECTIONS.findIndex((s) => s.id === section))
   const current = SECTIONS[index]!
   const scrollRef = useScrollFade()
@@ -93,16 +97,26 @@ function Panel() {
             <button
               key={id}
               type="button"
-              title={label}
+              data-tip={label}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
               onClick={() => setSection(id)}
-              className={`relative grid size-9 shrink-0 place-items-center rounded-full transition-colors ${active ? 'text-[rgb(var(--accent))]' : 'text-secondary hover:bg-[rgb(var(--ink)/0.06)] hover:text-[rgb(var(--ink)/0.8)]'}`}
+              className={`rail-button ${active ? 'text-[rgb(var(--accent))]' : 'text-secondary hover:bg-[rgb(var(--ink)/0.06)] hover:text-[rgb(var(--ink)/0.8)]'}`}
             >
               <Icon size={18} strokeWidth={1.8} aria-hidden />
             </button>
           )
         })}
+        <button
+          type="button"
+          data-tip={simpleLabel}
+          aria-label={simpleLabel}
+          aria-pressed={simple}
+          onClick={() => useSettings.getState().update('clock', { simple: !simple })}
+          className="rail-button mt-auto text-secondary hover:bg-[rgb(var(--ink)/0.06)] hover:text-[rgb(var(--ink)/0.8)]"
+        >
+          <SimpleIcon size={18} strokeWidth={1.8} aria-hidden />
+        </button>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-13 shrink-0 items-center justify-between pr-3 pl-[var(--pad-panel)]">

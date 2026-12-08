@@ -8,7 +8,6 @@ import { SettingsButton } from './features/settings/SettingsButton'
 import { SettingsPanel, ShortcutEditor } from './features/settings/lazy'
 import { backgroundMenu, menuPoint } from './features/shortcuts/actions'
 import { GalleryDialog } from './features/widgets/Gallery'
-import { WidgetOptions } from './features/widgets/WidgetOptions'
 import { WallpaperDropZone } from './features/wallpaper/DropZone'
 import { Wallpaper } from './features/wallpaper/Wallpaper'
 import { useSettings } from './state/settings'
@@ -51,7 +50,6 @@ export function App() {
         {settingsNeeded && <SettingsPanel />}
         {editorNeeded && <ShortcutEditor />}
       </Suspense>
-      <WidgetOptions />
       <GalleryDialog />
       <ContextMenu />
       <ToastHost />

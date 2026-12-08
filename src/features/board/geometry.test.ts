@@ -37,9 +37,15 @@ describe('pageGrid', () => {
 })
 
 describe('searchSpan', () => {
-  it('spans enough columns to cover the search width', () => {
+  it('covers the search width and leaves equal columns either side, on odd and even pages', () => {
     const m = boardMetrics(grid)
-    expect(searchSpan(search, m, { cols: 20, rows: 5 })).toEqual({ w: Math.ceil((560 + m.gapX) / m.pitchX), h: 1 })
+    const needed = Math.ceil((560 + m.gapX) / m.pitchX)
+    for (const cols of [19, 20]) {
+      const { w } = searchSpan(search, m, { cols, rows: 5 })
+      expect(w - needed).toBeGreaterThanOrEqual(0)
+      expect(w - needed).toBeLessThanOrEqual(1)
+      expect((cols - w) % 2).toBe(0)
+    }
   })
 
   it('clamps to the page columns', () => {

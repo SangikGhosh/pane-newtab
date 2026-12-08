@@ -190,17 +190,20 @@ function Player({ session, onHold, onHide }: { session: MediaSession; onHold: (h
           <div className="np-head">
             <Artwork key={session.artwork ?? session.url} session={session} />
             <Meta session={session} />
-            <AnimatePresence initial={false} mode="popLayout">
-              {expanded ? (
-                <m.div key="level" className="self-start" {...SWAP}>
-                  <Bars playing={session.playing} />
-                </m.div>
-              ) : (
-                <m.div key="mini" className="np-mini" {...SWAP}>
-                  <Transport session={session} compact />
-                </m.div>
-              )}
-            </AnimatePresence>
+            {/* One after the other: the level meter and the mini controls never overlap or leave a ghost behind. */}
+            <div className="np-slot">
+              <AnimatePresence initial={false} mode="wait">
+                {expanded ? (
+                  <m.div key="level" className="self-start" {...SWAP}>
+                    <Bars playing={session.playing} />
+                  </m.div>
+                ) : (
+                  <m.div key="mini" className="np-mini" {...SWAP}>
+                    <Transport session={session} compact />
+                  </m.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
           <AnimatePresence initial={false}>
             {expanded && (
@@ -208,9 +211,9 @@ function Player({ session, onHold, onHide }: { session: MediaSession; onHold: (h
                 key="more"
                 className="np-more"
                 initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={spring.default}
+                // The controls fade before the panel folds around them, so they are never seen half clipped.
+                animate={{ height: 'auto', opacity: 1, transition: { ...spring.default, opacity: { duration: 0.2, delay: 0.1 } } }}
+                exit={{ height: 0, opacity: 0, transition: { ...spring.default, opacity: { duration: 0.1 } } }}
               >
                 {session.live ? <div className="np-live">Live</div> : session.duration > 0 && <Progress session={session} />}
                 <div className="np-controls">
@@ -240,7 +243,19 @@ function Player({ session, onHold, onHide }: { session: MediaSession; onHold: (h
               </m.div>
             )}
           </AnimatePresence>
-          {!expanded && !session.live && session.duration > 0 && <Progress session={session} thin />}
+          {/* The hairline sits at the bottom edge: it shows once the panel has folded, not while it is still tall. */}
+          <AnimatePresence initial={false}>
+            {!expanded && !session.live && session.duration > 0 && (
+              <m.div
+                key="hairline"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: 0.15, delay: 0.3 } }}
+                exit={{ opacity: 0, transition: { duration: 0.08 } }}
+              >
+                <Progress session={session} thin />
+              </m.div>
+            )}
+          </AnimatePresence>
         </m.div>
         <AnimatePresence>
           {listOpen && (
@@ -298,7 +313,7 @@ function Player({ session, onHold, onHide }: { session: MediaSession; onHold: (h
 const SWAP = {
   initial: { opacity: 0, scale: 0.8 },
   animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.8 },
+  exit: { opacity: 0, scale: 0.8, transition: { duration: 0.1 } },
   transition: spring.snappy,
 }
 

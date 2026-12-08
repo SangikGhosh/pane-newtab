@@ -4,7 +4,7 @@ import { useLayout } from '../../state/layout'
 import { useUI } from '../../state/ui'
 import { useWidgets } from '../../state/widgets'
 import type { Placed } from '../board/layout'
-import { addWidget, removeWidget, resizeWidget } from './actions'
+import { addWidget, duplicateWidget, removeWidget, resizeWidget } from './actions'
 
 const grid = { cols: 10, rows: 6 }
 const placedAt = (id: string, page: number, x: number, y: number, w = 1, h = 1): Placed => ({ id, page, x, y, w, h })
@@ -55,6 +55,19 @@ describe('widget actions', () => {
     const widget = addWidget('battery')
     resizeWidget(widget.id, 'large')
     expect(useWidgets.getState().widgets[0]?.size).toBe('small')
+  })
+
+  it('duplicateWidget copies the size and config beside the original', () => {
+    const note = addWidget('note', { page: 0, x: 2, y: 1 }, { text: 'Buy milk', bg: '#25262b' })
+    resizeWidget(note.id, 'small')
+    useBoardUI.setState({ placed: [placedAt(note.id, 0, 2, 1, 2, 2)] })
+    const copy = duplicateWidget(note.id)!
+    const original = useWidgets.getState().widgets[0]!
+    expect(copy.id).not.toBe(note.id)
+    expect(copy).toMatchObject({ type: 'note', size: 'small', config: original.config })
+    const at = useLayout.getState().positions[copy.id]!
+    expect(at.page).toBe(0)
+    expect(at).not.toEqual(useLayout.getState().positions[note.id])
   })
 
   it('removeWidget then undo restores the same position', () => {

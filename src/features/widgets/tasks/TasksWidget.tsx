@@ -8,7 +8,7 @@ import {
   type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, X } from 'lucide-react'
 import { useRef, useState, type KeyboardEvent } from 'react'
@@ -19,7 +19,8 @@ import { addTask, clearDone, editTask, moveTask, removeTask, toggleTask } from '
 
 type Tasks = WidgetConfigs['tasks']
 
-const VISIBLE = { small: 4, medium: Infinity, large: Infinity }
+/** The small size has room for three rows; the larger ones scroll. */
+const VISIBLE = { small: 3, medium: Infinity, large: Infinity }
 
 const SAMPLE: Tasks = {
   title: 'Tasks',
@@ -71,7 +72,8 @@ function Row({
       onKeyDown={onRowKey}
       data-done={item.done ? '' : undefined}
       data-dragging={isDragging ? '' : undefined}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      // Rows only move up and down the list.
+      style={{ transform: CSS.Transform.toString(transform && { ...transform, x: 0 }), transition }}
     >
       <input type="checkbox" className="tasks-check" data-no-drag checked={item.done} onChange={onToggle} aria-label={item.text} />
       {editing ? (
@@ -189,7 +191,7 @@ export function TasksWidget({ widget, size, preview }: WidgetProps<'tasks'>) {
         onDragEnd={onDragEnd}
         accessibility={{ announcements, screenReaderInstructions: { draggable: 'Press Space on the grip to pick up a task, the arrow keys to move it, and Space to drop it.' } }}
       >
-        <SortableContext items={shown.map((item) => item.id)} strategy={rectSortingStrategy}>
+        <SortableContext items={shown.map((item) => item.id)} strategy={verticalListSortingStrategy}>
           <ul ref={listRef} className="tasks-list" data-no-drag>
             {shown.map((item) => (
               <Row

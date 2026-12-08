@@ -32,10 +32,10 @@ export function sanitizeLayout(input: unknown, knownIds?: Set<string>): Record<s
   if (!input || typeof input !== 'object') return result
   for (const [id, value] of Object.entries(input)) {
     if ((knownIds && !knownIds.has(id)) || !value || typeof value !== 'object') continue
-    const { page, dx, dy } = value as Record<string, unknown>
+    const { page, dx, dy, mid } = value as Record<string, unknown>
     if (!Number.isInteger(page) || !Number.isInteger(dx) || !Number.isInteger(dy)) continue
     if ((page as number) < 0 || (page as number) >= MAX_PAGES) continue
-    result[id] = { page: page as number, dx: dx as number, dy: dy as number }
+    result[id] = { page: page as number, dx: dx as number, dy: dy as number, ...(mid === true && { mid }) }
   }
   return result
 }

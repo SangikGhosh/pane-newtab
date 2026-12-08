@@ -36,7 +36,7 @@ export function WeatherWidget({ widget, size, preview }: WidgetProps<'weather'>)
   if (!place && !preview) {
     return (
       <div className="wx wx-empty" data-size={size}>
-        <button type="button" className="wx-choose" data-no-drag onClick={() => useUI.getState().openWidgetOptions(widget.id)}>
+        <button type="button" className="wx-choose" data-no-drag onClick={() => useUI.getState().openWidgetPage(widget.id)}>
           Choose a city
         </button>
       </div>

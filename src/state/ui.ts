@@ -25,10 +25,12 @@ interface UIState {
   settingsOpen: boolean
   section: SettingsSection
   editor: EditorState
-  /** The widget whose options are open. */
-  widgetOptions: string | null
+  /** The widget whose page is open in Settings → Widgets. */
+  widgetPage: string | null
   /** Where the widget gallery was opened from. */
   gallery: BoardCell | null
+  /** The widget in Resize Mode. */
+  resizing: string | null
   menu: MenuState | null
   toast: Toast | null
   openSettings: (section?: SettingsSection) => void
@@ -36,10 +38,11 @@ interface UIState {
   setSection: (section: SettingsSection) => void
   openEditor: (editor: NonNullable<EditorState>) => void
   closeEditor: () => void
-  openWidgetOptions: (id: string) => void
-  closeWidgetOptions: () => void
+  openWidgetPage: (id: string) => void
+  closeWidgetPage: () => void
   openGallery: (at: BoardCell) => void
   closeGallery: () => void
+  setResizing: (id: string | null) => void
   openMenu: (menu: MenuState) => void
   closeMenu: () => void
   showToast: (toast: Omit<Toast, 'id'>) => void
@@ -52,19 +55,21 @@ export const useUI = create<UIState>()((set) => ({
   settingsOpen: false,
   section: 'general',
   editor: null,
-  widgetOptions: null,
+  widgetPage: null,
   gallery: null,
+  resizing: null,
   menu: null,
   toast: null,
   openSettings: (section) => set((s) => ({ settingsOpen: true, section: section ?? s.section, menu: null })),
-  closeSettings: () => set({ settingsOpen: false }),
-  setSection: (section) => set({ section }),
+  closeSettings: () => set({ settingsOpen: false, widgetPage: null }),
+  setSection: (section) => set({ section, widgetPage: null }),
   openEditor: (editor) => set({ editor, menu: null }),
   closeEditor: () => set({ editor: null }),
-  openWidgetOptions: (id) => set({ widgetOptions: id, menu: null }),
-  closeWidgetOptions: () => set({ widgetOptions: null }),
+  openWidgetPage: (id) => set({ settingsOpen: true, section: 'widgets', widgetPage: id, menu: null }),
+  closeWidgetPage: () => set({ widgetPage: null }),
   openGallery: (at) => set({ gallery: at, menu: null }),
   closeGallery: () => set({ gallery: null }),
+  setResizing: (resizing) => set({ resizing }),
   openMenu: (menu) => set({ menu }),
   closeMenu: () => set({ menu: null }),
   showToast: (toast) => set({ toast: { ...toast, id: ++toastId } }),

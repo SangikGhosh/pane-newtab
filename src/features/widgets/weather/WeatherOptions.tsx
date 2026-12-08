@@ -73,14 +73,14 @@ export function WeatherOptions({ widget }: WidgetProps<'weather'>) {
         <ul className="flex flex-col gap-0.5" aria-label="Cities">
           {results.map((place) => (
             <li key={`${place.lat},${place.lon}`}>
-              <button type="button" className="ask-option w-full text-left" data-no-drag onClick={() => choose(place)}>
+              <button type="button" className="menu-option w-full text-left" data-no-drag onClick={() => choose(place)}>
                 {placeLabel(place)}
               </button>
             </li>
           ))}
         </ul>
       )}
-      <button type="button" className="ask-option" data-no-drag onClick={locate}>
+      <button type="button" className="menu-option" data-no-drag onClick={locate}>
         <LocateFixed className="size-4" aria-hidden />
         Use My Location
       </button>

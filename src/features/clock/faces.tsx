@@ -1,6 +1,8 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useLiquidGlass } from '../../lib/liquidGlass'
 import type { ClockSize, ClockStyle, Settings } from '../../state/settings'
 import { DigitArt } from './BigClock'
+import { BOLD_PRESETS, parsePaint, type Paint } from './boldColours'
 import { CITIES, cityList, format, hourText, inZone, pad2 } from './time'
 
 type Clock = Settings['clock']
@@ -139,30 +141,78 @@ function IosDial({ now, clock, all }: FaceProps & { all: boolean }) {
   )
 }
 
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** A fill for `paint`: its colour, or a gradient across `box` at its CSS angle, with the gradient to define. */
+function fillOf(id: string, paint: Paint, box: Box, ink: string): [string, ReactNode] {
+  if (!paint.to) return [paint.from === 'ink' ? ink : paint.from, null]
+  const a = (paint.angle * Math.PI) / 180
+  const [dx, dy] = [Math.sin(a), -Math.cos(a)]
+  // As in CSS, the gradient line runs through the centre, just long enough to reach the far corners.
+  const half = (Math.abs(box.w * dx) + Math.abs(box.h * dy)) / 2
+  const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2]
+  const gradient = (
+    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={n(cx - dx * half)} y1={n(cy - dy * half)} x2={n(cx + dx * half)} y2={n(cy + dy * half)}>
+      <stop offset="0" stopColor={paint.from} />
+      <stop offset="1" stopColor={paint.to} />
+    </linearGradient>
+  )
+  return [`url(#${id})`, gradient]
+}
+
 function BoldDigital({ now, clock }: FaceProps) {
   const id = useSvgId()
-  const time = `${hourText(now.getHours(), clock.hour24)}:${pad2(now.getMinutes())}`
-  // Digits are condensed to a fixed width per character, like a condensed display face.
-  const units = time.length - 0.5
+  const hours = hourText(now.getHours(), clock.hour24)
+  // At its natural width, as large as fits left of the date (about 0.62em a digit, 0.3em the dots).
+  const fontSize = Math.min(62, 128 / ((hours.length + 2) * 0.62 + 0.3))
+  // Clear glass or a thin frost shows the wallpaper, so ink and the date turn white there.
+  const light = clock.boldPlate === 'adaptive' || clock.boldOpacity < 50
+  const ink = light ? '#fff' : INK
+  const [defaults] = BOLD_PRESETS
+  // Hours end and minutes start either side of the dots, so their gap never depends on the font.
+  const digit = fontSize * 0.62
+  const hoursEnd = 14 + hours.length * digit
+  const dotX = hoursEnd + fontSize * 0.15
+  const minutesX = hoursEnd + fontSize * 0.3
+  const dotR = fontSize * 0.09
+  const [upper, lower] = [50 - fontSize * 0.13, 50 + fontSize * 0.17]
+  const timeBox = { x: 14, y: 50 - fontSize * 0.36, w: minutesX + 2 * digit - 14, h: fontSize * 0.72 }
+  const dotsBox = { x: dotX - dotR, y: upper - dotR, w: dotR * 2, h: lower - upper + dotR * 2 }
+  const [timeFill, timeGradient] = fillOf(`${id}t`, parsePaint(clock.boldTime, defaults!.time), timeBox, ink)
+  const [dotsFill, dotsGradient] = fillOf(`${id}d`, parsePaint(clock.boldDots, defaults!.dots), dotsBox, ink)
+  const [dayFill, dayGradient] = fillOf(`${id}w`, parsePaint(clock.boldDay, defaults!.day), { x: 170, y: 27, w: 28, h: 12 }, ink)
   return (
     <Svg w={212}>
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f69c70" />
-          <stop offset="1" stopColor="#e57fc0" />
-        </linearGradient>
+        {timeGradient}
+        {dotsGradient}
+        {dayGradient}
       </defs>
-      <text x={14} y={76} fontSize={72} fontWeight={800} fill={`url(#${id})`} textLength={units * 28} lengthAdjust="spacingAndGlyphs">
-        {time}
-      </text>
+      <g fontSize={fontSize} fontWeight={800} letterSpacing={-1} fill={timeFill}>
+        <text x={hoursEnd} y={50 + fontSize * 0.36} textAnchor="end">
+          {hours}
+        </text>
+        <text x={minutesX} y={50 + fontSize * 0.36}>
+          {pad2(now.getMinutes())}
+        </text>
+      </g>
+      <g fill={dotsFill}>
+        <circle cx={n(dotX)} cy={n(upper)} r={n(dotR)} />
+        <circle cx={n(dotX)} cy={n(lower)} r={n(dotR)} />
+      </g>
       <g textAnchor="end">
-        <text x={198} y={38} fontSize={14} fontWeight={600} fill="#f0846a">
+        <text x={198} y={38} fontSize={14} fontWeight={600} fill={dayFill}>
           {format(now, { weekday: 'short' })}
         </text>
-        <text x={198} y={67} fontSize={30} fontWeight={700} fill={INK}>
+        <text x={198} y={67} fontSize={30} fontWeight={700} fill={light ? '#fff' : INK}>
           {now.getDate()}
         </text>
-        <text x={198} y={84} fontSize={11} fontWeight={500} fill="#8e8e93">
+        <text x={198} y={84} fontSize={11} fontWeight={500} fill={light ? 'rgb(255 255 255 / 0.75)' : '#8e8e93'}>
           {`${now.getFullYear()}.${pad2(now.getMonth() + 1)}`}
         </text>
       </g>
@@ -523,6 +573,8 @@ export interface FaceMeta {
   corner: number | 'round'
   /** Apple's continuous corners; Material shapes keep circular corners. */
   squircle?: boolean
+  /** The background is the Bold style's plate setting instead of `bg`. */
+  plate?: boolean
   Face: (props: FaceProps) => ReactNode
 }
 
@@ -530,7 +582,7 @@ export const FACES: Record<ClockStyle, FaceMeta> = {
   lock: { name: 'Lock Screen', w: 2.12, h: 1, bg: 'transparent', corner: 0, Face: Lock },
   classic: { name: 'Classic', w: 1, h: 1, bg: '#fff', corner: 0.14, squircle: true, Face: (p) => <IosDial {...p} all={false} /> },
   'classic-round': { name: 'Round', w: 1, h: 1, bg: '#fff', corner: 'round', Face: (p) => <IosDial {...p} all /> },
-  'bold-digital': { name: 'Bold', w: 2.12, h: 1, bg: '#fff', corner: 0.14, squircle: true, Face: BoldDigital },
+  'bold-digital': { name: 'Bold', w: 2.12, h: 1, bg: '#fff', corner: 0.14, squircle: true, plate: true, Face: BoldDigital },
   world: { name: 'World', w: 2.12, h: 1, bg: '#1c1c1e', corner: 0.14, squircle: true, Face: World },
   'soft-digital': { name: 'Soft Digital', w: 1, h: 1, bg: '#eceef2', corner: 0.16, squircle: true, Face: SoftDigital },
   'soft-roman': { name: 'Soft Roman', w: 1, h: 1, bg: '#eceef2', corner: 0.16, squircle: true, Face: SoftRoman },
@@ -549,13 +601,27 @@ export { faceSize, faceSizes, faceSpan } from './spans'
 
 /** A face sized by `unit`, a CSS length per widget unit. */
 export function ClockFace({ style, unit, now, clock, preview, size }: FaceProps & { style: ClockStyle; unit: string }) {
-  const { w, h, bg, corner, squircle, Face } = FACES[style]
+  const { w, h, bg, corner, squircle, plate, Face } = FACES[style]
+  const ref = useRef<HTMLDivElement>(null)
+  const glass = !!plate && clock.boldPlate === 'adaptive'
+  useLiquidGlass(ref, { active: glass, lens: 'large' })
   const radius = corner === 'round' ? 9999 : `calc(${corner} * ${unit}${squircle ? ' * var(--squircle)' : ''})`
+  const surface = plate ? (glass ? ' plate-adaptive material glass-clear' : ' plate-frosted') : ''
   return (
     <div
-      className={`clock${squircle ? ' squircle' : ''}`}
+      ref={ref}
+      className={`clock${squircle ? ' squircle' : ''}${surface}`}
       data-clock={style}
-      style={{ width: `calc(${w} * ${unit})`, height: `calc(${h} * ${unit})`, background: bg, borderRadius: radius, fontSize: unit }}
+      style={
+        {
+          width: `calc(${w} * ${unit})`,
+          height: `calc(${h} * ${unit})`,
+          background: plate ? undefined : bg,
+          borderRadius: radius,
+          fontSize: unit,
+          ...(plate && { '--plate-opacity': clock.boldOpacity / 100 }),
+        } as CSSProperties
+      }
     >
       <Face now={now} clock={clock} preview={preview} size={size} />
     </div>

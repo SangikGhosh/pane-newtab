@@ -50,7 +50,7 @@ describe('sanitizeWidgets', () => {
   })
 
   it('replaces a size the type lacks with its default', () => {
-    expect(sanitizeWidgets([raw('ask', {}, { size: 'small' })], settings)[0]!.size).toBe('medium')
+    expect(sanitizeWidgets([raw('today', {}, { size: 'large' })], settings)[0]!.size).toBe('small')
     expect(sanitizeWidgets([raw('battery', {}, { size: 'large' })], settings)[0]!.size).toBe('small')
   })
 
@@ -60,21 +60,14 @@ describe('sanitizeWidgets', () => {
     }
   })
 
-  it('a large calendar, today, stocks or focus widget falls back to its default size', () => {
-    for (const type of ['calendar', 'today', 'stocks', 'focus'] as const) {
+  it('a large today or focus widget falls back to its default size', () => {
+    for (const type of ['today', 'focus'] as const) {
       expect(sanitizeWidgets([raw(type, {}, { size: 'large' })], settings)[0]!.size).toBe(WIDGET_DEFS[type].sizes[0])
     }
-    expect(sanitizeWidgets([raw('calendar', {}, { size: 'large' })], settings)[0]!.size).toBe('small')
   })
 
-  it('stocks drops repeated symbols, ignoring case, keeping the first', () => {
-    const [w] = sanitizeWidgets([raw('stocks', { symbols: ['AAPL', 'msft', 'aapl', 'MSFT', 'A', 'B', 'C'] })], settings)
-    expect(w!.config).toEqual({ symbols: ['AAPL', 'msft', 'A', 'B'] })
-  })
-
-  it('stocks keeps at most 4 symbols', () => {
-    const [w] = sanitizeWidgets([raw('stocks', { symbols: ['A', 'B', 'C', 'D', 'E'] })], settings)
-    expect(w!.config).toEqual({ symbols: ['A', 'B', 'C', 'D'] })
+  it('keeps a large calendar', () => {
+    expect(sanitizeWidgets([raw('calendar', {}, { size: 'large' })], settings)[0]!.size).toBe('large')
   })
 
   it('tasks drops items without text', () => {

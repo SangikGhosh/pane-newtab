@@ -1,21 +1,31 @@
 import { AnimatePresence, m } from 'motion/react'
-import { X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { spring } from '../../design/motion'
 import { useLiquidGlass } from '../../lib/liquidGlass'
 import { useEscape } from '../../lib/useEscape'
 import { useBoardUI, type BoardCell } from '../../state/board'
-import { useSettings } from '../../state/settings'
+import { CLOCK_STYLES, useSettings } from '../../state/settings'
 import { useUI } from '../../state/ui'
-import { newWidget } from '../../state/widgets'
+import { newWidget, useWidgets } from '../../state/widgets'
 import { gridOrigin } from '../board/drag'
+import { FACES } from '../clock/faces'
 import { boardMetrics } from '../board/geometry'
 import { addWidget } from './actions'
 import { hasBattery, type BatteryReading } from './battery/battery'
-import { WIDGET_DEFS, widgetSpan, type WidgetType } from './defs'
+import { paintsOwn, WIDGET_DEFS, widgetSpan, type Widget, type WidgetType } from './defs'
 import { REGISTRY, type WidgetProps } from './registry'
 
 const PREVIEW = { w: 150, h: 92 }
+
+export interface GalleryEntry {
+  type: WidgetType
+  name: string
+  /** Merged over the type's defaults: each clock style is its own entry. */
+  config?: Partial<Widget['config']>
+}
+
+const CLOCK_ENTRIES: GalleryEntry[] = CLOCK_STYLES.map((style) => ({ type: 'clock', name: FACES[style].name, config: { style } }))
 
 function useHasBattery(): boolean {
   const [has, setHas] = useState(false)
@@ -33,22 +43,25 @@ function useHasBattery(): boolean {
   return has
 }
 
-/** The widget as it would be added, drawn at board scale and shrunk to fit; it cannot be focused or clicked. */
-function Preview({ type }: { type: WidgetType }) {
+/** The widget as it would be added, drawn at board scale and shrunk to fit `box`; it cannot be focused or clicked. */
+export function Preview({ type, config, box = PREVIEW }: GalleryEntry & { box?: { w: number; h: number } }) {
   const settings = useSettings((s) => s.settings)
   const cols = useBoardUI((s) => s.grid.cols)
-  const widget = useMemo(() => newWidget(type, settings), [type, settings])
+  const widget = useMemo(() => {
+    const widget = newWidget(type, settings)
+    return { ...widget, config: { ...widget.config, ...config } } as Widget
+  }, [type, config, settings])
   const Component = REGISTRY[type].Component as ComponentType<WidgetProps<WidgetType>>
   const { cellW, cellH, gapX, gapY } = boardMetrics(settings.grid)
   const { w, h } = widgetSpan(widget, cols)
   const width = w * cellW + (w - 1) * gapX
   const height = h * cellH + (h - 1) * gapY
-  const scale = Math.min(PREVIEW.w / width, PREVIEW.h / height)
+  const scale = Math.min(box.w / width, box.h / height)
   return (
-    <div className="gallery-preview" inert aria-hidden>
+    <div className="gallery-preview" style={{ height: box.h }} inert aria-hidden>
       <div style={{ width: width * scale, height: height * scale }}>
         <div
-          className={`widget${type === 'clock' ? '' : ' material mat-regular squircle shape-panel'}`}
+          className={`widget${paintsOwn(type) ? '' : ' material mat-regular squircle shape-panel'}`}
           style={{ width, height, transform: `scale(${scale})`, transformOrigin: '0 0' }}
         >
           <Component widget={widget} size={widget.size} preview />
@@ -58,23 +71,69 @@ function Preview({ type }: { type: WidgetType }) {
   )
 }
 
-/** Every widget type with a live preview; choosing one calls `onAdd`. */
-export function Gallery({ onAdd, columns }: { onAdd: (type: WidgetType) => void; columns: 2 | 3 }) {
+/** The clock styles spread evenly among the other widgets, starting with a clock, so neither kind comes in one long run. */
+function mix(clocks: GalleryEntry[], others: GalleryEntry[]): GalleryEntry[] {
+  const result: GalleryEntry[] = []
+  let next = 0
+  others.forEach((other, i) => {
+    const upTo = Math.round(((i + 0.5) * clocks.length) / others.length)
+    while (next < upTo) result.push(clocks[next++]!)
+    result.push(other)
+  })
+  return [...result, ...clocks.slice(next)]
+}
+
+/** Each widget goes on the board once, but for sticky notes: a clock style counts as its own widget. */
+export function isOnBoard(widgets: Widget[], { type, config }: GalleryEntry): boolean {
+  return type !== 'note' && widgets.some((w) => w.type === type && (w.type !== 'clock' || w.config.style === (config as { style?: string } | undefined)?.style))
+}
+
+/**
+ * Every clock style and every other widget type, with a live preview. With `onOpen`, a tile opens the
+ * widget's own page and an Add button shown on hover adds it; without, choosing a tile adds it. A
+ * widget already on the board can't be added again.
+ */
+export function Gallery({
+  onAdd,
+  onOpen,
+  columns,
+}: {
+  onAdd: (type: WidgetType, config?: object) => void
+  onOpen?: (entry: GalleryEntry) => void
+  columns: 2 | 3
+}) {
   const hasBattery = useHasBattery()
-  const types = (Object.keys(WIDGET_DEFS) as WidgetType[]).filter((type) => type !== 'battery' || hasBattery)
+  const widgets = useWidgets((s) => s.widgets)
+  const others: GalleryEntry[] = (Object.keys(WIDGET_DEFS) as WidgetType[])
+    .filter((type) => type !== 'clock' && (type !== 'battery' || hasBattery))
+    .map((type) => ({ type, name: WIDGET_DEFS[type].name }))
+  const entries = mix(CLOCK_ENTRIES, others)
   return (
     <ul className={`grid gap-2 ${columns === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-      {types.map((type) => {
-        const Icon = REGISTRY[type].icon
+      {entries.map((entry) => {
+        const Icon = REGISTRY[entry.type].icon
+        const placed = isOnBoard(widgets, entry)
         return (
-          <li key={type} className="flex">
-            <button type="button" className="gallery-tile" onClick={() => onAdd(type)}>
-              <Preview type={type} />
+          <li key={entry.name} className="gallery-item">
+            <button
+              type="button"
+              className="gallery-tile"
+              disabled={!onOpen && placed}
+              aria-label={onOpen ? `${entry.name} settings` : placed ? `${entry.name}, already on the board` : `Add ${entry.name}`}
+              onClick={() => (onOpen ? onOpen(entry) : onAdd(entry.type, entry.config))}
+            >
+              <Preview {...entry} />
               <span className="flex items-center gap-1.5">
                 <Icon size={13} strokeWidth={1.9} aria-hidden className="text-secondary" />
-                {WIDGET_DEFS[type].name}
+                {entry.name}
               </span>
             </button>
+            {onOpen && !placed && (
+              <button type="button" className="gallery-add" aria-label={`Add ${entry.name}`} onClick={() => onAdd(entry.type, entry.config)}>
+                <Plus size={13} strokeWidth={2.6} aria-hidden />
+                Add
+              </button>
+            )}
           </li>
         )
       })}
@@ -154,8 +213,8 @@ function GalleryPopover({ at }: { at: BoardCell }) {
       <div className="-m-1 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
         <Gallery
           columns={2}
-          onAdd={(type) => {
-            addWidget(type, at)
+          onAdd={(type, config) => {
+            addWidget(type, at, config)
             close()
           }}
         />

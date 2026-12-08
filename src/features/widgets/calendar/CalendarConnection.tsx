@@ -4,7 +4,7 @@ import { connect, disconnect, redirectUri, saveGcal, useGcal } from './google'
 
 const GUIDE_URL = 'https://github.com/SangikGhosh/Pane/blob/main/docs/google-calendar-setup.md'
 
-/** The Settings rows for Google Calendar, under Connections. */
+/** The Settings rows for Google Calendar, on the Today widget's page. */
 export function CalendarConnection() {
   const state = useGcal()
   const [draft, setDraft] = useState<string | null>(null)

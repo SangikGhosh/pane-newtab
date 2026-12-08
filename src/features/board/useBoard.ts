@@ -6,7 +6,7 @@ import { useShortcuts, type Shortcut } from '../../state/shortcuts'
 import { useWidgets } from '../../state/widgets'
 import { widgetSpan, type Widget } from '../widgets/defs'
 import { boardMetrics, pageGrid, searchSpan, type Metrics } from './geometry'
-import { pageCount, resolveLayout, toPlacement, type BoardItem, type PageGrid, type Placed, type Span } from './layout'
+import { pageCount, resolveLayout, toPlacement, type BoardItem, type PageGrid, type Placed, type Placement, type Span } from './layout'
 
 export interface BoardEntry {
   id: string
@@ -28,6 +28,8 @@ export function boardEntries(
   entries.push({ id: ADD_ID, kind: 'add', span: CELL })
   return entries
 }
+
+export const toItem = (e: BoardEntry, saved: Placement | undefined): BoardItem => ({ id: e.id, span: e.span, saved, centered: e.kind === 'search' })
 
 export function clampPage(page: number, count: number): number {
   return Math.min(Math.max(page, 0), count - 1)
@@ -85,7 +87,7 @@ export function useBoard() {
     [search, shortcuts, widgets, metrics, grid],
   )
   const placed: Placed[] = useMemo(
-    () => resolveLayout([...entries.values()].map((e): BoardItem => ({ id: e.id, span: e.span, saved: positions[e.id] })), grid),
+    () => resolveLayout([...entries.values()].map((e): BoardItem => toItem(e, positions[e.id])), grid),
     [entries, positions, grid],
   )
 

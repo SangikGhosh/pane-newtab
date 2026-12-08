@@ -20,7 +20,7 @@ import { createPortal } from 'react-dom'
 import { fade, spring } from '../../design/motion'
 import { hasOpenLayer } from '../../lib/useEscape'
 import { useBoardUI } from '../../state/board'
-import { useLayout } from '../../state/layout'
+import { SEARCH_ID, useLayout } from '../../state/layout'
 import { useShortcuts } from '../../state/shortcuts'
 import { useWidgets } from '../../state/widgets'
 import { WIDGET_DEFS } from '../widgets/defs'
@@ -36,9 +36,9 @@ import {
   keyboardCell,
   suppressNextClick,
 } from './drag'
-import { BOARD_MARGIN, cellAt } from './geometry'
+import { BOARD_MARGIN, cellAt, type Metrics } from './geometry'
 import { AddItem, DraggableItem, ItemGhost, SearchItem, ShortcutItem, TileBody } from './items'
-import { dropAt, pageCount, toPlacement, type Placed, type Span } from './layout'
+import { dropAt, dropCentered, dropMid, nearMid, pageCount, toPlacement, type PageGrid, type Placed, type Span } from './layout'
 import { PageDots } from './PageDots'
 import { clampPage, initialWheel, useBoard, wheelStep, type BoardEntry } from './useBoard'
 
@@ -57,15 +57,31 @@ interface DragSession {
   maxPage: number
   /** The cell under the overlay's top-left. It may lie off the page; the drop finds the nearest free spot. */
   cell: Point
+  /** Held close to the page's exact middle. */
+  mid: boolean
   edge: -1 | 0 | 1
   edgeTimer: number
   announced: string
 }
 
-const area = (p: { x: number; y: number; w: number; h: number }) => ({
+/** An item half a cell over keeps its width, moved right by margins. */
+const area = (p: { x: number; y: number; w: number; h: number; half?: boolean }, m: Metrics) => ({
   gridColumn: `${p.x + 1} / span ${p.w}`,
   gridRow: `${p.y + 1} / span ${p.h}`,
+  ...(p.half && { marginLeft: m.pitchX / 2, marginRight: -m.pitchX / 2 }),
 })
+
+type Landing = Omit<Placed, 'id'> & { mid?: boolean }
+
+/**
+ * The search bar only moves between rows: it always stays in the middle columns. Anything else held
+ * near the page's exact middle lands there, when nothing is in the way.
+ */
+const landingSpot = (id: string, others: Placed[], span: Span, page: number, cell: Point, mid: boolean, grid: PageGrid): Landing => {
+  if (id === SEARCH_ID) return dropCentered(others, span, page, cell.y, grid)
+  const middle = mid && dropMid(others, span, page, cell.y, grid)
+  return middle ? { ...middle, mid } : dropAt(others, span, page, cell.x, cell.y, grid)
+}
 
 const where = (t: { page: number; x: number; y: number }) => `page ${t.page + 1}, row ${t.y + 1}, column ${t.x + 1}`
 
@@ -83,7 +99,7 @@ export function Board() {
   /** The overlay's final translate when it lands in the dropped item's cells. */
   const landing = useRef<Point>({ x: 0, y: 0 })
   const dropMessage = useRef('')
-  const [drag, setDrag] = useState<{ id: string; span: Span; cell: Point } | null>(null)
+  const [drag, setDrag] = useState<{ id: string; span: Span; cell: Point; mid: boolean } | null>(null)
   const [settling, setSettling] = useState<string | null>(null)
 
   const others = drag ? placed.filter((p) => p.id !== drag.id) : placed
@@ -92,7 +108,7 @@ export function Board() {
   const pageLimit = drag ? dragPages(drag.id) : pages
   const page = clampPage(storedPage, pageLimit)
   const shownPages = Math.max(pages, page + 1)
-  const target = drag && dropAt(others, drag.span, page, drag.cell.x, drag.cell.y, grid)
+  const target = drag && landingSpot(drag.id, others, drag.span, page, drag.cell, drag.mid, grid)
   const dragEntry = drag && entries.get(drag.id)
 
   useEffect(() => {
@@ -147,20 +163,14 @@ export function Board() {
 
   /** Where the dragged item would land now: the nearest free spot to its cell on the shown page. */
   const targetOf = (s: DragSession) =>
-    dropAt(
-      placed.filter((p) => p.id !== s.id),
-      s.span,
-      clampPage(useBoardUI.getState().page, s.maxPage + 1),
-      s.cell.x,
-      s.cell.y,
-      grid,
-    )
+    landingSpot(s.id, placed.filter((p) => p.id !== s.id), s.span, clampPage(useBoardUI.getState().page, s.maxPage + 1), s.cell, s.mid, grid)
 
-  const moveTo = (cell: Point) => {
+  const moveTo = (cell: Point, mid = false) => {
     const s = session.current
-    if (!s || (cell.x === s.cell.x && cell.y === s.cell.y)) return
+    if (!s || (cell.x === s.cell.x && cell.y === s.cell.y && mid === s.mid)) return
     s.cell = cell
-    setDrag({ id: s.id, span: s.span, cell })
+    s.mid = mid
+    setDrag({ id: s.id, span: s.span, cell, mid })
   }
 
   // Held at a side edge, the page flips, and keeps flipping while the pointer stays there.
@@ -189,6 +199,7 @@ export function Board() {
     const rect = getClientRect(node, { ignoreTransform: true })
     const board = element.getBoundingClientRect()
     const span = { w: item.w, h: item.h }
+    const mid = Boolean(useLayout.getState().positions[id]?.mid)
     session.current = {
       id,
       span,
@@ -198,17 +209,19 @@ export function Board() {
       startPage: page,
       maxPage: dragPages(id) - 1,
       cell: { x: item.x, y: item.y },
+      mid,
       edge: 0,
       edgeTimer: 0,
       announced: '',
     }
-    setDrag({ id, span, cell: { x: item.x, y: item.y } })
+    setDrag({ id, span, cell: { x: item.x, y: item.y }, mid })
   }
 
   const onDragMove = ({ delta, activatorEvent }: DragMoveEvent) => {
     const s = session.current
     if (!s) return
-    moveTo(cellAt(s.start.x + delta.x - s.origin.x, s.start.y + delta.y - s.origin.y, metrics))
+    const left = s.start.x + delta.x - s.origin.x
+    moveTo(cellAt(left, s.start.y + delta.y - s.origin.y, metrics), nearMid(left / metrics.pitchX, s.span, grid))
     if (activatorEvent instanceof PointerEvent) holdEdge(s, edgeSide(activatorEvent.clientX + delta.x, s.board))
   }
 
@@ -227,9 +240,9 @@ export function Board() {
     const t = targetOf(s)
     setSettling(s.id)
     // The only write a drag makes.
-    useLayout.getState().set(s.id, toPlacement(t.page, t.x, t.y, grid))
+    useLayout.getState().set(s.id, toPlacement(t.page, t.x, t.y, grid, t.mid))
     if (t.page !== useBoardUI.getState().page) setPage(t.page)
-    landing.current = { x: s.origin.x + t.x * metrics.pitchX - s.start.x, y: s.origin.y + t.y * metrics.pitchY - s.start.y }
+    landing.current = { x: s.origin.x + (t.x + (t.half ? 0.5 : 0)) * metrics.pitchX - s.start.x, y: s.origin.y + t.y * metrics.pitchY - s.start.y }
     dropMessage.current = `Moved ${nameOf(s.id)} to ${where(t)}.`
   }
 
@@ -333,7 +346,7 @@ export function Board() {
           focusable={entry.kind === 'search' || entry.kind === 'widget'}
           lifted={drag?.id === p.id}
           settling={settling === p.id}
-          style={area(p)}
+          style={area(p, metrics)}
         >
           {(describedBy) => content(entry, describedBy)}
         </DraggableItem>
@@ -384,7 +397,7 @@ export function Board() {
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, transition: fade }}
-                    style={area(target)}
+                    style={area(target, metrics)}
                   >
                     <ItemGhost kind={dragEntry.kind} />
                   </m.li>

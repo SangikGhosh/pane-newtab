@@ -468,6 +468,10 @@ button {
 .board-item > .widget {
   width: 100%;
 }
+/* Growing to a new size, from the item's top-left, which the board moves (see WidgetFrame). */
+.board-item > .widget[data-growing] {
+  place-self: start;
+}
 /* Search and widgets take focus themselves to be picked up from the keyboard. */
 .board-item:focus-visible {
   outline: 2px solid rgb(var(--accent));
@@ -483,10 +487,6 @@ button {
 .board-item > .widget:not(.material, :has(.big-digits:not(.is-solid))),
 .board-item .widget:has(.big-digits:not(.is-solid)) :is(.big-digits:not(.is-solid) > *, .lock-widget-date) {
   opacity: var(--presence, 1);
-}
-/* The grip's opacity is its hidden state, so its fade is a filter. */
-.board-item .widget:has(.big-digits:not(.is-solid)) .widget-grip {
-  filter: opacity(var(--presence, 1));
 }
 /* The dragged item's slot stays empty while the overlay carries it. Visibility, not opacity: the fade owns the item's opacity. */
 .board-item.is-lifted {
@@ -590,6 +590,29 @@ button {
     0 1px 2px rgb(0 0 0 / 0.1),
     0 var(--m-lift) calc(var(--m-lift) * 3.5) rgb(0 0 0 / calc(var(--shadow-a) * 0.9));
   /* No `transition` here: it would replace .tile-icon's and make the lift and press snap. */
+}
+
+/* A frosted widget: the theme's tint, as opaque as set, over a heavy blur; its text keeps the theme's ink. */
+.widget-frosted {
+  --m-alpha: var(--plate-opacity);
+  --m-blur: 22px;
+}
+/* A chosen tint, whatever the theme: its surface and ink, as the light and dark themes set them. */
+.widget-frosted.tint-light {
+  --ink: 0 0 0;
+  --glass: 250 250 252;
+  --accent: 0 122 255;
+  --danger: 255 59 48;
+  --rim-a: 0.9;
+  --rim-shade: 0.07;
+}
+.widget-frosted.tint-dark {
+  --ink: 255 255 255;
+  --glass: 30 30 36;
+  --accent: 10 132 255;
+  --danger: 255 69 58;
+  --rim-a: 0.62;
+  --rim-shade: 0;
 }
 
 /* Clear Liquid Glass plate (also gets the .material class). */
@@ -993,6 +1016,47 @@ button {
   transition: transform 320ms var(--ease-spring);
 }
 
+.rail-button {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  transition: color 150ms, background-color 150ms;
+}
+/* The name of each rail button, beside it on hover or keyboard focus; the panel's content area gives it room. */
+.rail-button::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  z-index: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(var(--glass) / 0.94);
+  box-shadow:
+    0 0 0 0.5px rgb(var(--ink) / 0.14),
+    0 4px 14px rgb(0 0 0 / 0.28);
+  color: rgb(var(--ink) / 0.92);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  transition:
+    opacity 120ms ease-out,
+    transform 120ms ease-out;
+}
+.rail-button:hover::after,
+.rail-button:focus-visible::after {
+  opacity: 1;
+  transform: translate(0, -50%);
+  transition-delay: 250ms;
+}
+
 /*
  * The gutter is always reserved, so content never shifts sideways when a section starts or
  * stops scrolling; the right padding is reduced by its width to keep both sides at 16px.
@@ -1003,23 +1067,34 @@ button {
   scrollbar-gutter: stable;
   padding: 6px calc(var(--pad-panel) - 10px) var(--pad-panel) var(--pad-panel);
 }
-.panel-scroll::-webkit-scrollbar {
-  width: 10px;
-}
 .panel-scroll::-webkit-scrollbar-track {
   margin-block: 6px 14px;
+}
+
+/* Every scrollbar: a slim capsule on a clear track, darker while pointed at or dragged; no arrows or corner. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  margin-block: 6px;
   background: transparent;
 }
-.panel-scroll::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
   background: rgb(var(--ink) / 0.22) padding-box;
 }
-.panel-scroll::-webkit-scrollbar-thumb:hover {
+::-webkit-scrollbar-thumb:hover {
   background-color: rgb(var(--ink) / 0.36);
 }
-.panel-scroll::-webkit-scrollbar-button {
+::-webkit-scrollbar-thumb:active {
+  background-color: rgb(var(--ink) / 0.48);
+}
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
   display: none;
+  background: transparent;
 }
 
 .wallpaper-thumb {
@@ -1278,45 +1353,182 @@ button {
 .tile-overlay.dropping > .widget {
   --m-lift: 10px;
 }
-/* Corner grip for the widgets that come in more than one size; shown on hover. */
-.widget-grip {
+/*
+ * Resize Mode: a thin outline a little outside the widget, whose edges and corners resize it; only
+ * they change the cursor. It sits beside the widget in its board item.
+ */
+.board-item:has(> .widget-resize) {
+  position: relative;
+}
+.widget-resize {
+  --gap: 8px;
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  inset: calc(var(--gap) * -1);
   z-index: 1;
-  display: grid;
-  place-items: center;
+  border-radius: calc(var(--r-panel) * var(--squircle) + var(--gap));
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.9);
+  pointer-events: none;
+  animation: widget-resize-in 180ms var(--ease-out-quint);
+}
+@keyframes widget-resize-in {
+  from {
+    opacity: 0;
+  }
+}
+.widget-resize > div {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+.widget-resize > [data-edge='n'],
+.widget-resize > [data-edge='s'] {
+  left: 18px;
+  right: 18px;
+  height: 10px;
+  cursor: ns-resize;
+}
+.widget-resize > [data-edge='e'],
+.widget-resize > [data-edge='w'] {
+  top: 18px;
+  bottom: 18px;
+  width: 10px;
+  cursor: ew-resize;
+}
+.widget-resize > [data-edge='ne'],
+.widget-resize > [data-edge='nw'],
+.widget-resize > [data-edge='se'],
+.widget-resize > [data-edge='sw'] {
   width: 22px;
   height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.92);
-  color: rgb(0 0 0 / 0.7);
-  box-shadow:
-    0 1px 3px rgb(0 0 0 / 0.25),
-    0 0 0 0.5px rgb(0 0 0 / 0.08);
+}
+.widget-resize > [data-edge^='n'] {
+  top: -5px;
+}
+.widget-resize > [data-edge^='s'] {
+  bottom: -5px;
+}
+.widget-resize > [data-edge$='e'] {
+  right: -5px;
+}
+.widget-resize > [data-edge$='w'] {
+  left: -5px;
+}
+.widget-resize > [data-edge='ne'],
+.widget-resize > [data-edge='sw'] {
+  cursor: nesw-resize;
+}
+.widget-resize > [data-edge='nw'],
+.widget-resize > [data-edge='se'] {
   cursor: nwse-resize;
-  opacity: 0;
-  scale: 0.6;
-  touch-action: none;
-  transition:
-    opacity 180ms var(--ease-out-quint),
-    scale 300ms var(--ease-spring);
 }
-.widget:hover .widget-grip,
-.widget-grip:focus-visible,
-.widget-grip[data-active] {
-  opacity: 1;
-  scale: 1;
+html[data-resizing],
+html[data-resizing] * {
+  cursor: var(--resize-cursor) !important;
 }
-.widget-grip:active {
-  scale: 0.92;
-}
-.tile-overlay .widget-grip {
+.tile-overlay .widget-resize {
   display: none;
 }
 /* A gallery entry: the widget's live preview over its name. */
+.gallery-item {
+  position: relative;
+  display: flex;
+}
+/* Shown on hover or keyboard focus, and always where nothing can hover. */
+.gallery-add {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(var(--accent));
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.28);
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 140ms ease,
+    transform 240ms var(--ease-spring),
+    background-color 160ms ease;
+}
+.gallery-item:hover .gallery-add,
+.gallery-add:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+.gallery-add:active {
+  transform: scale(0.92);
+  transition-duration: 100ms;
+}
+@media (hover: none) {
+  .gallery-add {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A colour or gradient to choose, round like the clock's dots; a custom one opens the colour picker. */
+.paint-swatch {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.14);
+  cursor: pointer;
+  transition: transform 240ms var(--ease-spring);
+}
+.paint-swatch:hover {
+  transform: scale(1.08);
+}
+.paint-swatch:active {
+  transform: scale(0.94);
+  transition-duration: 100ms;
+}
+.paint-swatch[aria-pressed='true'],
+.paint-swatch[data-selected] {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+.paint-swatch.is-small {
+  width: 16px;
+  height: 16px;
+  cursor: inherit;
+  transform: none;
+}
+.paint-swatch.is-custom {
+  overflow: hidden;
+  background: conic-gradient(#ff453a, #ff9f0a, #ffd60a, #30d158, #64d2ff, #0a84ff, #bf5af2, #ff453a);
+}
+.paint-swatch:has(input:focus-visible) {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+.paint-swatch > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+/* The large preview on a widget's own page in Settings. */
+.widget-page-preview {
+  display: grid;
+  place-items: center;
+  padding: 18px 12px;
+  border-radius: calc(var(--r-group) * var(--squircle));
+  corner-shape: squircle;
+  background: rgb(var(--ink) / 0.05);
+}
 .gallery-tile {
   display: flex;
   flex: 1;
@@ -1343,6 +1555,11 @@ button {
 .gallery-tile:active {
   transform: scale(0.97);
   transition-duration: 100ms;
+}
+/* Already on the board, in the Add Widget Here… list. */
+.gallery-tile:disabled {
+  opacity: 0.4;
+  pointer-events: none;
 }
 .gallery-preview {
   display: grid;
@@ -1747,9 +1964,33 @@ button {
 }
 
 .np-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
+  transition: gap 420ms var(--ease-spring);
+}
+/*
+ * The level meter or the mini controls sit over the title's right padding, out of its flow, so
+ * swapping them never re-truncates the title. The padding eases with the player's width and the
+ * artwork, so the title narrows or widens in one smooth sweep as the player folds.
+ */
+.np-slot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+.np-head .np-meta {
+  /* The meter (20.5px) and the gap before it. */
+  padding-right: 33px;
+  transition: padding-right 420ms var(--ease-spring);
+}
+.is-compact .np-head .np-meta {
+  /* Two 34px mini buttons, the 2px between them and the gap before them. */
+  padding-right: 80px;
 }
 .is-compact .np-head {
   gap: 10px;
@@ -2263,6 +2504,10 @@ button {
 .cal-month .cal-accent {
   text-transform: none;
 }
+/* Next month, beside this one on a Medium calendar. */
+.cal-month .cal-accent[data-muted] {
+  color: rgb(var(--ink) / 0.55);
+}
 .cal-heading {
   color: rgb(var(--ink) / 0.55);
   font-size: calc(var(--u) * 9);
@@ -2284,7 +2529,9 @@ button {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-template-rows: auto repeat(var(--weeks), 1fr);
   margin-top: calc(var(--u) * 3);
-  font-size: calc(var(--u) * 8);
+  /* Smaller for a six-week month, so its last row still fits. */
+  font-size: calc(var(--u) * 48 / (var(--weeks) + 1));
+  line-height: 1.15;
   text-align: center;
 }
 .cal-dow {
@@ -2304,15 +2551,6 @@ button {
   background: radial-gradient(circle closest-side, rgb(var(--danger)) calc(100% - 1px), transparent);
   color: #fff;
   font-weight: 700;
-}
-.cal-day[data-busy]:not([data-today])::after {
-  content: '';
-  position: absolute;
-  bottom: 6%;
-  height: 14%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgb(var(--ink) / 0.5);
 }
 .cal-events {
   display: flex;
@@ -2398,8 +2636,9 @@ button {
   flex: 1;
   grid-auto-rows: max-content;
   min-height: 0;
-  margin: 0;
-  padding: 0;
+  /* Room either side, inside the scroll's clip, for a picked-up row's lift. */
+  margin: 0 calc(var(--u) * -3);
+  padding: 0 calc(var(--u) * 3);
   overflow-y: auto;
   list-style: none;
   scrollbar-width: none;
@@ -2412,11 +2651,19 @@ button {
   gap: calc(var(--u) * 4);
   min-width: 0;
   padding-block: calc(var(--u) * 1.5);
-  border-bottom: 1px solid rgb(var(--ink) / 0.1);
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
+/* Picked up: a soft, rounded lift instead of a hard band. */
 .tasks-row[data-dragging] {
+  position: relative;
   z-index: 1;
-  background: rgb(var(--glass) / 0.6);
+  margin-inline: calc(var(--u) * -3);
+  padding-inline: calc(var(--u) * 3);
+  border-radius: calc(var(--u) * 4);
+  background: rgb(var(--ink) / 0.08);
+  box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 6) rgb(0 0 0 / 0.16);
 }
 .tasks-check {
   flex: none;
@@ -2506,135 +2753,8 @@ button {
   outline-offset: 1px;
 }
 
-/* Ask AI: sized from the widget's height so the pill fits the one-row Medium and the two-row Large. */
-.ask {
-  --u: 1cqh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: calc(var(--u) * 12);
-  width: 100%;
-  height: 100%;
-  padding: calc(var(--u) * 14) calc(var(--u) * 7);
-  color: rgb(var(--ink) / 0.92);
-}
-.ask[data-size='medium'] {
-  padding: calc(var(--u) * 16) calc(var(--u) * 8);
-}
-.ask-row {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: calc(var(--u) * 8);
-  min-height: 0;
-}
-.ask-provider {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  height: 100%;
-  max-height: calc(var(--u) * 40);
-  aspect-ratio: 1.5;
-  padding: 0 calc(var(--u) * 6);
-  border-radius: 999px;
-  background: rgb(var(--ink) / 0.08);
-}
-.ask-provider:hover {
-  background: rgb(var(--ink) / 0.14);
-}
-.ask-provider:has(select:focus-visible),
-.ask-input:focus-visible,
-.ask-send:focus-visible,
-.ask-launch-btn:focus-visible {
-  outline: 2px solid rgb(var(--accent) / 0.9);
-  outline-offset: 1px;
-}
-.ask-provider select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.ask-logo {
-  flex: none;
-  width: calc(var(--u) * 24);
-  max-width: 70%;
-  aspect-ratio: 1;
-  border-radius: 22%;
-  object-fit: contain;
-}
-.ask-chevron {
-  flex: none;
-  width: calc(var(--u) * 9);
-  height: calc(var(--u) * 9);
-  color: rgb(var(--ink) / 0.5);
-}
-.ask-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  max-height: calc(var(--u) * 40);
-  padding: 0 calc(var(--u) * 8);
-  border: 0;
-  border-radius: 999px;
-  background: rgb(var(--ink) / 0.08);
-  color: inherit;
-  font: inherit;
-  font-size: clamp(13px, calc(var(--u) * 14), 18px);
-}
-.ask-input::placeholder {
-  color: rgb(var(--ink) / 0.5);
-}
-.ask-send {
-  display: grid;
-  flex: none;
-  place-items: center;
-  height: 100%;
-  max-height: calc(var(--u) * 40);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgb(var(--accent));
-  color: white;
-  transition: transform 120ms;
-}
-.ask-send:active {
-  transform: scale(0.92);
-}
-.ask-send svg {
-  width: 55%;
-  height: 55%;
-}
-.ask-launch {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 0;
-}
-.ask-launch-btn {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  max-height: calc(var(--u) * 30);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgb(var(--ink) / 0.08);
-  transition: transform 120ms;
-}
-.ask-launch-btn:hover {
-  background: rgb(var(--ink) / 0.14);
-}
-.ask-launch-btn:active {
-  transform: scale(0.92);
-}
-.ask-launch-btn .ask-logo {
-  width: 55%;
-}
-.ask-option {
+/* A plain choice in a widget's options, such as a Weather place. */
+.menu-option {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2648,24 +2768,87 @@ button {
   font-size: 12px;
   cursor: pointer;
 }
-.ask-option img {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-}
-.ask-option:hover {
+.menu-option:hover {
   background: rgb(var(--ink) / 0.06);
 }
-.ask-option[aria-pressed='true'] {
-  background: rgb(var(--accent) / 0.16);
-  box-shadow: inset 0 0 0 1.5px rgb(var(--accent) / 0.7);
+
+/*
+ * Sticky Note: a solid colour block with large text. The field lets the pointer through until the
+ * note is clicked, so the note drags like any widget; then it takes clicks and selection.
+ */
+.note {
+  --u: min(1cqh, 1cqw);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 10) calc(var(--u) * 10.5);
+  background: var(--note-bg);
+  color: var(--note-ink);
+  cursor: text;
+  transition:
+    background-color 240ms ease,
+    color 240ms ease,
+    box-shadow 240ms ease;
 }
-.ask-logo-letter {
+.note:focus-within {
+  box-shadow: inset 0 0 0 calc(var(--u) * 1.2) color-mix(in srgb, var(--note-ink) 16%, transparent);
+}
+.tile-overlay .note {
+  box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.4);
+}
+.note-title {
+  flex: none;
+  margin-bottom: calc(var(--u) * 4);
+  overflow: hidden;
+  font-size: calc(var(--u) * 7.5);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  opacity: 0.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note-text {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  overflow-y: auto;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(var(--u) * 14.5 * var(--note-scale));
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  text-align: inherit;
+  text-wrap: pretty;
+  caret-color: currentColor;
+  resize: none;
+  scrollbar-width: none;
+  pointer-events: none;
+  transition: font-size 240ms var(--ease-spring);
+}
+.note-text:focus {
+  pointer-events: auto;
+}
+.note-text::placeholder {
+  color: inherit;
+  opacity: 0.42;
+}
+.note-text::selection {
+  background: color-mix(in srgb, var(--note-ink) 22%, transparent);
+}
+.note-swatch {
   display: grid;
   place-items: center;
-  background: rgb(var(--ink) / 0.14);
-  font-size: calc(var(--u) * 14);
+  height: 44px;
+  border-radius: calc(10px * var(--squircle));
+  font-size: 17px;
   font-weight: 600;
+  letter-spacing: -0.02em;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
 }
 
 /* Countdown, Focus timer and Battery: sized from the widget's height so the layout fits each size. */
@@ -3110,235 +3293,4 @@ button {
 }
 .wx-low {
   color: rgb(var(--ink) / 0.55);
-}
-
-/* Stocks: sized from the widget's height; green up, red down. */
-.st {
-  --u: 1cqh;
-  --up: 48 209 88;
-  --down: var(--danger);
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: calc(var(--u) * 9);
-  list-style: none;
-  color: rgb(var(--ink) / 0.92);
-  font-variant-numeric: tabular-nums;
-}
-.st-empty {
-  align-items: center;
-  justify-content: center;
-  color: rgb(var(--ink) / 0.6);
-  font-size: calc(var(--u) * 11);
-}
-.st-allow {
-  padding: calc(var(--u) * 6) calc(var(--u) * 12);
-  border: 0;
-  border-radius: 999px;
-  background: rgb(var(--ink) / 0.1);
-  color: rgb(var(--ink) / 0.92);
-  font: inherit;
-  font-size: calc(var(--u) * 11);
-  font-weight: 600;
-  cursor: pointer;
-}
-.st-allow:hover {
-  background: rgb(var(--ink) / 0.16);
-}
-.st [data-up='true'] {
-  --tone: var(--up);
-}
-.st [data-up='false'] {
-  --tone: var(--down);
-}
-.st-tile {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.st-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: calc(var(--u) * 6);
-}
-.st-symbol {
-  font-size: calc(var(--u) * 13);
-  font-weight: 700;
-}
-.st-change {
-  color: rgb(var(--tone));
-  font-size: calc(var(--u) * 11);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.st-name,
-.st-note {
-  overflow: hidden;
-  color: rgb(var(--ink) / 0.6);
-  font-size: calc(var(--u) * 10);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.st-spark {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  color: rgb(var(--tone));
-}
-.st-price {
-  font-size: calc(var(--u) * 22);
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-/* Shrinks a long price to fit the tile: digits are about 0.6em wide. */
-.st-tile .st-price {
-  font-size: min(calc(var(--u) * 22), calc((100cqw - var(--u) * 18) / (var(--chars) * 0.6)));
-}
-.st-rows {
-  justify-content: space-around;
-  gap: calc(var(--u) * 4);
-}
-.st-row {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: calc(var(--u) * 10);
-  min-height: 0;
-}
-.st-row-empty {
-  display: flex;
-  justify-content: space-between;
-}
-.st-id {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.st-row .st-spark {
-  height: 70%;
-}
-.st-figures {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-.st-row .st-price {
-  font-size: calc(var(--u) * 14);
-  font-weight: 500;
-}
-
-.music {
-  --u: 1cqh;
-  --r-player: 24px;
-  --pad-player: 10px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 100%;
-  height: 100%;
-  padding: calc(var(--u) * 9);
-  color: rgb(var(--ink) / 0.92);
-  text-align: left;
-}
-.music-head {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 7);
-  min-width: 0;
-}
-.music .np-art {
-  width: calc(var(--u) * 34);
-  height: calc(var(--u) * 34);
-}
-.music .np-bars {
-  align-self: flex-start;
-  flex: none;
-}
-.music[data-size='small'] .music-head {
-  flex-wrap: wrap;
-}
-.music[data-size='small'] .np-bars {
-  margin-left: auto;
-}
-.music[data-size='small'] .np-meta {
-  flex: 1 1 100%;
-  order: 3;
-}
-.music .np-progress {
-  margin-top: 0;
-}
-.music-transport {
-  display: flex;
-  justify-content: center;
-}
-.music-idle {
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--u) * 6);
-  text-align: center;
-}
-.music-glyph {
-  width: calc(var(--u) * 24);
-  height: calc(var(--u) * 24);
-  opacity: 0.45;
-}
-button.music-last {
-  justify-content: space-between;
-  align-items: stretch;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  text-align: left;
-}
-.music-last .music-head {
-  opacity: 0.55;
-  transition: opacity 200ms;
-}
-.music-last:hover .music-head {
-  opacity: 0.8;
-}
-.music-state {
-  color: rgb(var(--ink) / 0.6);
-  font-size: calc(var(--u) * 10);
-  font-weight: 600;
-}
-
-.music .np-title {
-  font-size: calc(var(--u) * 9);
-}
-.music .np-artist {
-  font-size: calc(var(--u) * 8);
-}
-.music .np-transport {
-  gap: calc(var(--u) * 6);
-}
-.music .np-btn {
-  width: calc(var(--u) * 24);
-  height: calc(var(--u) * 24);
-}
-.music .np-play {
-  width: calc(var(--u) * 28);
-  height: calc(var(--u) * 28);
-}
-.music .np-pp {
-  width: calc(var(--u) * 16);
-  height: calc(var(--u) * 16);
-}
-.music .np-skip {
-  width: calc(var(--u) * 16);
-  height: calc(var(--u) * 13);
-}
-.music .np-jump svg {
-  width: calc(var(--u) * 12);
-  height: calc(var(--u) * 12);
-}
-.music .np-time {
-  min-width: 0;
-  font-size: calc(var(--u) * 7);
 }

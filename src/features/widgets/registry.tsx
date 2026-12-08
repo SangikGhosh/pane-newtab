@@ -6,28 +6,21 @@ import {
   CloudSun,
   Hourglass,
   ListChecks,
-  Music,
-  Sparkles,
+  StickyNote,
   Timer,
-  TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { WidgetSize, Widget, WidgetType } from './defs'
-import { AskOptions } from './ask/AskOptions'
-import { AskWidget } from './ask/AskWidget'
 import { BatteryWidget } from './battery/BatteryWidget'
 import { CalendarWidget } from './calendar/CalendarWidget'
 import { TodayWidget } from './calendar/TodayWidget'
-import { ClockOptions } from './clock/ClockOptions'
 import { ClockWidget } from './clock/ClockWidget'
 import { CountdownOptions } from './countdown/CountdownOptions'
 import { CountdownWidget } from './countdown/CountdownWidget'
 import { FocusOptions } from './focus/FocusOptions'
 import { FocusWidget } from './focus/FocusWidget'
-import { MusicWidget } from './music/MusicWidget'
-import { StocksOptions } from './stocks/StocksOptions'
-import { StocksWidget } from './stocks/StocksWidget'
+import { NoteWidget } from './note/NoteWidget'
 import { TasksWidget } from './tasks/TasksWidget'
 import { WeatherOptions } from './weather/WeatherOptions'
 import { WeatherWidget } from './weather/WeatherWidget'
@@ -47,15 +40,13 @@ interface WidgetEntry<T extends WidgetType> {
 }
 
 export const REGISTRY: { [T in WidgetType]: WidgetEntry<T> } = {
-  clock: { Component: ClockWidget, Options: ClockOptions, icon: Clock3 },
+  clock: { Component: ClockWidget, icon: Clock3 },
   calendar: { Component: CalendarWidget, icon: CalendarDays },
   today: { Component: TodayWidget, icon: CalendarCheck },
   tasks: { Component: TasksWidget, icon: ListChecks },
-  ask: { Component: AskWidget, Options: AskOptions, icon: Sparkles },
+  note: { Component: NoteWidget, icon: StickyNote },
   weather: { Component: WeatherWidget, Options: WeatherOptions, icon: CloudSun },
-  stocks: { Component: StocksWidget, Options: StocksOptions, icon: TrendingUp },
   countdown: { Component: CountdownWidget, Options: CountdownOptions, icon: Hourglass },
   focus: { Component: FocusWidget, Options: FocusOptions, icon: Timer },
   battery: { Component: BatteryWidget, icon: BatteryMedium },
-  music: { Component: MusicWidget, icon: Music },
 }

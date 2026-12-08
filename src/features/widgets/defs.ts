@@ -2,27 +2,36 @@ import type { Span } from '../board/layout'
 import { faceSpan } from '../clock/spans'
 import { CLOCK_STYLES, type ClockSize, type ClockStyle, type Settings } from '../../state/settings'
 import { uid } from '../../lib/env'
+import { noteDefaults, sanitizeNote, type NoteConfig } from './note/note'
 
-export type WidgetType = 'clock' | 'calendar' | 'today' | 'tasks' | 'ask' | 'weather' | 'stocks' | 'countdown' | 'focus' | 'battery' | 'music'
+export type WidgetType = 'clock' | 'calendar' | 'today' | 'tasks' | 'note' | 'weather' | 'countdown' | 'focus' | 'battery'
 export type WidgetSize = ClockSize
-export const ASK_PROVIDERS = ['chatgpt', 'gemini', 'claude', 'perplexity', 'grok', 'copilot', 'deepseek'] as const
-export type AskProvider = (typeof ASK_PROVIDERS)[number]
 
 export interface WidgetConfigs {
   clock: { style: ClockStyle }
   calendar: Record<string, never>
   today: Record<string, never>
   tasks: { title: string; items: { id: string; text: string; done: boolean }[] }
-  ask: { provider: AskProvider }
+  note: NoteConfig
   weather: { place: { name: string; lat: number; lon: number } | null }
-  stocks: { symbols: string[] }
   countdown: { title: string; date: string; time: string }
   focus: { focusMin: number; breakMin: number; phase: 'focus' | 'break'; endsAt: number | null; remainingMs: number }
   battery: Record<string, never>
-  music: Record<string, never>
 }
 
 export type Widget = { [T in WidgetType]: { id: string; type: T; size: WidgetSize; config: WidgetConfigs[T] } }[WidgetType]
+
+/** The widgets whose background is set on their Settings page, and its settings in `widgets`; the others are clear glass. */
+export const PLATE_KEYS = {
+  tasks: { plate: 'tasksPlate', opacity: 'tasksOpacity', tint: 'tasksTint' },
+  calendar: { plate: 'calendarPlate', opacity: 'calendarOpacity', tint: 'calendarTint' },
+} as const satisfies Partial<Record<WidgetType, Record<string, keyof Settings['widgets']>>>
+
+export type PlatedType = keyof typeof PLATE_KEYS
+export const isPlated = (type: WidgetType): type is PlatedType => type in PLATE_KEYS
+
+/** Drawn on their own background rather than the widgets' glass. */
+export const paintsOwn = (type: WidgetType) => type === 'clock' || type === 'note'
 
 export interface WidgetDef<T extends WidgetType> {
   name: string
@@ -32,8 +41,6 @@ export interface WidgetDef<T extends WidgetType> {
   defaults(settings: Settings): WidgetConfigs[T]
   sanitize(value: unknown, settings: Settings): WidgetConfigs[T]
 }
-
-const MAX_STOCKS = 4
 
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' ? (value as Record<string, unknown>) : {})
 const text = (value: unknown, fallback: string, max = 80) => (typeof value === 'string' ? value.slice(0, max) : fallback)
@@ -74,7 +81,7 @@ export const WIDGET_DEFS: { [T in WidgetType]: WidgetDef<T> } = {
       return { style: CLOCK_STYLES.find((s) => s === style) ?? settings.clock.style }
     },
   },
-  calendar: { name: 'Calendar', ...fixed({ small: [2, 2], medium: [4, 2] }), defaults: noConfig, sanitize: noConfig },
+  calendar: { name: 'Calendar', ...fixed({ small: [2, 2], medium: [4, 2], large: [4, 4] }), defaults: noConfig, sanitize: noConfig },
   today: { name: 'Today', ...fixed({ small: [2, 2], medium: [4, 2] }), defaults: noConfig, sanitize: noConfig },
   tasks: {
     name: 'Tasks',
@@ -95,12 +102,7 @@ export const WIDGET_DEFS: { [T in WidgetType]: WidgetDef<T> } = {
       }
     },
   },
-  ask: {
-    name: 'Ask AI',
-    ...fixed({ medium: [4, 1], large: [4, 2] }),
-    defaults: () => ({ provider: 'chatgpt' }),
-    sanitize: (value) => ({ provider: ASK_PROVIDERS.find((p) => p === record(value).provider) ?? 'chatgpt' }),
-  },
+  note: { name: 'Sticky Note', ...fixed({ medium: [4, 2], small: [2, 2], large: [4, 4] }), defaults: noteDefaults, sanitize: sanitizeNote },
   weather: {
     name: 'Weather',
     ...fixed({ small: [2, 2], medium: [4, 2], large: [4, 4] }),
@@ -109,19 +111,6 @@ export const WIDGET_DEFS: { [T in WidgetType]: WidgetDef<T> } = {
       const { name, lat, lon } = record(record(value).place)
       const valid = typeof name === 'string' && typeof lat === 'number' && typeof lon === 'number' && Number.isFinite(lat) && Number.isFinite(lon)
       return { place: valid ? { name: name.slice(0, 80), lat, lon } : null }
-    },
-  },
-  stocks: {
-    name: 'Stocks',
-    ...fixed({ small: [2, 2], medium: [4, 2] }),
-    defaults: () => ({ symbols: ['^DJI'] }),
-    sanitize: (value) => {
-      const { symbols } = record(value)
-      const list = (Array.isArray(symbols) ? symbols : [])
-        .filter((s): s is string => typeof s === 'string' && s.trim() !== '')
-        .map((s) => s.trim().slice(0, 20))
-        .filter((s, i, all) => all.findIndex((other) => other.toUpperCase() === s.toUpperCase()) === i)
-      return { symbols: list.length ? list.slice(0, MAX_STOCKS) : ['^DJI'] }
     },
   },
   countdown: {
@@ -152,7 +141,6 @@ export const WIDGET_DEFS: { [T in WidgetType]: WidgetDef<T> } = {
     },
   },
   battery: { name: 'Battery', ...fixed({ small: [2, 2] }), defaults: noConfig, sanitize: noConfig },
-  music: { name: 'Music', ...fixed({ small: [2, 2], medium: [4, 2] }), defaults: noConfig, sanitize: noConfig },
 }
 
 export function widgetSpan(widget: Widget, cols: number): Span {

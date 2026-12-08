@@ -19,6 +19,13 @@ describe('sanitizeLayout', () => {
     expect(result).toEqual({ a: { page: 0, dx: -2, dy: 3 }, f: { page: 2, dx: 0, dy: 0 } })
   })
 
+  it('keeps the exact-middle flag only when it is true', () => {
+    expect(sanitizeLayout({ a: { page: 0, dx: 0, dy: 0, mid: true }, b: { page: 0, dx: 0, dy: 0, mid: 'yes' } })).toEqual({
+      a: { page: 0, dx: 0, dy: 0, mid: true },
+      b: { page: 0, dx: 0, dy: 0 },
+    })
+  })
+
   it('drops a page index past the last possible page', () => {
     const known = new Set(['a', 'b', 'c'])
     const result = sanitizeLayout({ a: { page: MAX_PAGES - 1, dx: 0, dy: 0 }, b: { page: MAX_PAGES, dx: 0, dy: 0 }, c: { page: 1e300, dx: 0, dy: 0 } }, known)

@@ -75,7 +75,7 @@ export interface Settings {
     customUrl: string
   }
   clock: {
-    /** Style and size of the next clock added to the board. */
+    /** Size of the next clock added to the board; the style is chosen in the widget list and this one is the fallback. */
     style: ClockStyle
     size: ClockSize
     hour24: boolean
@@ -91,6 +91,13 @@ export interface Settings {
     showDate: boolean
     /** Lock Screen style: round widgets under the time. */
     widgets: boolean
+    /** Bold style's background, as the icons' plates: frosted or clear glass, and how opaque. */
+    boldPlate: 'frosted' | 'adaptive'
+    boldOpacity: number
+    /** Bold style's paints for the time, the dots between and the weekday: see clock/boldColours. */
+    boldTime: string
+    boldDots: string
+    boldDay: string
   }
   media: {
     /** The Now Playing player, shown while a tab plays audio or video. */
@@ -100,6 +107,15 @@ export interface Settings {
   }
   widgets: {
     units: 'c' | 'f'
+    /** Tasks' background, as the icons' plates: frosted or clear glass, and how opaque. */
+    tasksPlate: 'frosted' | 'adaptive'
+    tasksOpacity: number
+    /** Frosted Tasks: the theme's tint, or always light or dark. */
+    tasksTint: 'auto' | 'light' | 'dark'
+    /** Calendar's background, as Tasks'. */
+    calendarPlate: 'frosted' | 'adaptive'
+    calendarOpacity: number
+    calendarTint: 'auto' | 'light' | 'dark'
   }
 }
 
@@ -158,9 +174,14 @@ export const DEFAULT_SETTINGS: Settings = {
     font: 'auto',
     showDate: true,
     widgets: true,
+    boldPlate: 'frosted',
+    boldOpacity: 100,
+    boldTime: 'ink',
+    boldDots: '#ff453a',
+    boldDay: '#ff453a',
   },
   media: { visible: true, position: 'top-right', style: 'full' },
-  widgets: { units: navigator.language === 'en-US' ? 'f' : 'c' },
+  widgets: { units: navigator.language === 'en-US' ? 'f' : 'c', tasksPlate: 'adaptive', tasksOpacity: 80, tasksTint: 'auto', calendarPlate: 'adaptive', calendarOpacity: 80, calendarTint: 'auto' },
 }
 
 /** Numeric bounds, used by the sliders and to sanitise stored or imported values. */
@@ -175,7 +196,8 @@ export const LIMITS = {
     plateOpacity: [0, 100], labelSize: [10, 15],
   },
   search: { width: [360, 820], height: [40, 64], glass: [0, 150] },
-  clock: { bigSize: [60, 140] },
+  clock: { bigSize: [60, 140], boldOpacity: [0, 100] },
+  widgets: { tasksOpacity: [0, 100], calendarOpacity: [0, 100] },
 } as const satisfies { [S in SectionKey]?: { [K in keyof Settings[S]]?: readonly [number, number] } }
 
 const ENUMS: { [S in SectionKey]?: { [K in keyof Settings[S]]?: readonly string[] } } = {
@@ -188,9 +210,15 @@ const ENUMS: { [S in SectionKey]?: { [K in keyof Settings[S]]?: readonly string[
     hover: ['lift', 'magnify', 'none'],
   },
   search: { engine: ['default', 'custom'] },
-  clock: { style: CLOCK_STYLES, size: CLOCK_SIZES, bigStyle: BIG_CLOCK_STYLES, font: CLOCK_FONTS },
+  clock: { style: CLOCK_STYLES, size: CLOCK_SIZES, bigStyle: BIG_CLOCK_STYLES, font: CLOCK_FONTS, boldPlate: ['frosted', 'adaptive'] },
   media: { position: MEDIA_POSITIONS, style: ['full', 'compact'] },
-  widgets: { units: ['c', 'f'] },
+  widgets: {
+    units: ['c', 'f'],
+    tasksPlate: ['frosted', 'adaptive'],
+    tasksTint: ['auto', 'light', 'dark'],
+    calendarPlate: ['frosted', 'adaptive'],
+    calendarTint: ['auto', 'light', 'dark'],
+  },
 }
 
 /** Merges unknown input over the defaults, keeping only well-typed, in-range values. */
