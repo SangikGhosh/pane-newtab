@@ -193,3 +193,11 @@ npm run wallpapers
 ```
 
 `scripts/generate-assets.py` (needs NumPy and Pillow) renders the six original abstract wallpapers, their thumbnails, the extension icons and `src/features/wallpaper/bundled.json`, which holds the precomputed lightness, tint and placeholder for each wallpaper.
+
+## License
+
+Copyright © 2026 Sangik Ghosh. All rights reserved.
+
+Pane is proprietary software. It is **not open source**: the source is public so the work can be seen, not so it can be reused. Under the [LICENSE](LICENSE) you may view the code on GitHub and build and run an unmodified copy for your own personal, non-commercial use. Copying, modifying, redistributing, republishing (including to the Chrome Web Store or any other store), commercial use and reuse of the code, wallpapers, icons or design in other projects all need the copyright owner's written permission. Forks made through GitHub's own features stay under the same terms.
+
+Third-party libraries and fonts that Pane installs from npm keep their own licenses (MIT, ISC, Apache 2.0 and the SIL Open Font License); see the [LICENSE](LICENSE) for the list. For permissions, contact [@SangikGhosh](https://github.com/SangikGhosh).

@@ -1,0 +1,160 @@
+Pane — New Tab
+Copyright (c) 2026 Sangik Ghosh (GitHub: SangikGhosh). All rights reserved.
+
+PROPRIETARY LICENSE — ALL RIGHTS RESERVED
+
+This repository is publicly visible so that its work can be seen. It is not open
+source, and no open-source or free-software license applies to it. Except as
+stated below, no right or license is granted, by implication, estoppel or
+otherwise.
+
+
+1. THE WORK
+
+"The Work" means everything in this repository that is the original work of the
+copyright owner, in every version and in any form, including:
+
+  a. the source code of the Pane Chrome extension: its TypeScript and React
+     components, state stores, board layout engine, widgets, clock faces,
+     Liquid Glass–inspired material and other styles, and its page scripts;
+  b. the extension manifest, build and test configuration, and the
+     scripts/generate-assets.py asset generator;
+  c. the bundled wallpapers, their thumbnails and the extension icons in
+     public/, which that generator produces;
+  d. the design: the visual design, layouts, colour presets, motion and
+     interaction behaviour, user interface text and the overall look and feel;
+  e. the documentation, including the README and the docs/ folder; and
+  f. any build of the above, such as the contents of a dist/ folder or a
+     packaged extension.
+
+The Work does not include the third-party components described in section 5.
+
+
+2. WHAT YOU MAY DO
+
+Subject to this license, you may:
+
+  a. view and read the Work on GitHub, and use GitHub's own features with it
+     (such as viewing and forking) to the extent GitHub's Terms of Service
+     grant other users that right for public repositories (see section 4);
+  b. download or clone the Work, build it as the README describes, and load
+     the unmodified build into your own browser, solely for your personal,
+     private, non-commercial use or evaluation on devices you own or control;
+     and
+  c. quote short excerpts of the Work for commentary, criticism, review,
+     teaching or research, with credit to the copyright owner and a link to
+     this repository, to the extent applicable law allows without permission.
+
+
+3. WHAT YOU MAY NOT DO
+
+Without the copyright owner's prior written permission, you may not, in whole
+or in part:
+
+  a. copy, reproduce or mirror the Work, except as section 2 allows;
+  b. modify, adapt, translate or create derivative works of the Work, including
+     rebranded versions, extensions or apps based on its code or design;
+  c. distribute, publish, republish, sublicense, sell, rent, lend or otherwise
+     make the Work or any build of it available to anyone else, including by
+     uploading it to the Chrome Web Store or any other extension store,
+     package registry or download site;
+  d. use the Work, or any part of it, for any commercial purpose, including in
+     a paid product or service, for internal business use, for advertising, or
+     for client work;
+  e. reuse the Work's code, wallpapers, icons, design or documentation in
+     another project, whether open source or not;
+  f. use the Work, or any part of it, to train, fine-tune or evaluate machine
+     learning or artificial intelligence models, or to build datasets for them;
+  g. remove, alter or obscure this license or any copyright notice in the Work;
+     or
+  h. use the name "Pane", the Pane icons or the copyright owner's name in a
+     way that suggests endorsement by, or association with, the copyright
+     owner.
+
+
+4. GITHUB
+
+Because this repository is public on GitHub, GitHub's Terms of Service give
+GitHub users certain rights to view and fork it through GitHub's features. This
+license does not restrict those rights. A fork made that way remains subject to
+every other term of this license: forking grants no right to modify, use,
+distribute or republish the Work beyond what section 2 allows.
+
+
+5. THIRD-PARTY COMPONENTS
+
+The Work depends on software and fonts owned by others. They are not part of
+the Work, they are not included in this repository, and this license does not
+apply to them or restrict any right their own licenses grant. Each is
+installed from npm and remains under its own license, including:
+
+  - React and React DOM, motion, Zustand, dnd-kit, Tailwind CSS, Vite and
+    Vitest — MIT License
+  - Lucide icons (lucide-react) — ISC License
+  - TypeScript — Apache License 2.0
+  - Inter, Fraunces, JetBrains Mono, Manrope, Outfit, Space Grotesk and
+    Bebas Neue, through Fontsource — SIL Open Font License 1.1
+
+A build of the Work bundles some of these components; their licenses and
+notices still apply to them there.
+
+The Work can connect to third-party services, such as Unsplash, Pexels,
+Open-Meteo, Google Calendar and websites' icons, using the user's own keys and
+accounts. Content and data from those services belong to their owners and are
+governed by those services' own terms, not by this license.
+
+Other names and trademarks mentioned in the Work, such as Chrome, Google,
+Material Design, YouTube, Apple, SF Pro, Liquid Glass, Spotify, Unsplash and
+Pexels, belong to their respective owners.
+The Work is not affiliated with or endorsed by any of them.
+
+
+6. CONTRIBUTIONS
+
+The copyright owner does not accept contributions under any open-source terms.
+If you nonetheless submit an issue, suggestion, patch or pull request, you
+grant the copyright owner a perpetual, worldwide, irrevocable, royalty-free
+license to use, modify and incorporate it into the Work, and you confirm that
+you have the right to grant that license. Submitting it gives you no rights in
+the Work.
+
+
+7. PERMISSIONS
+
+To ask for any use not allowed above, contact the copyright owner through
+https://github.com/SangikGhosh. Permission is valid only if given in writing
+by the copyright owner.
+
+
+8. TERMINATION
+
+Any use of the Work that breaks this license ends your rights under section 2
+automatically. You must then stop using the Work and delete every copy and
+build of it in your possession, except where GitHub's Terms of Service or
+applicable law require otherwise.
+
+
+9. NO WARRANTY
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+
+
+10. LIMITATION OF LIABILITY
+
+TO THE FULLEST EXTENT PERMITTED BY LAW, IN NO EVENT SHALL THE COPYRIGHT OWNER
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+WORK OR THE USE OF OR OTHER DEALINGS IN THE WORK, INCLUDING ANY LOSS OF DATA
+STORED BY THE EXTENSION.
+
+
+11. GENERAL
+
+Nothing in this license limits any right you have under applicable law that
+cannot be limited by agreement, such as fair use or fair dealing. If any part
+of this license is held unenforceable, the rest remains in effect. The
+copyright owner may change this license for future versions of the Work; the
+version in this repository's main branch applies to the Work as published
+there.
