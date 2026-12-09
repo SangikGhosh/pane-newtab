@@ -1,161 +1,132 @@
-Pane — New Tab
-Copyright (c) 2026 Sangik Ghosh (GitHub: SangikGhosh). All rights reserved.
+# PROPRIETARY SOFTWARE LICENSE
 
-PROPRIETARY LICENSE — ALL RIGHTS RESERVED
+**Pane — New Tab**
 
-This repository is publicly visible so that its work can be seen. It is not open
-source, and no open-source or free-software license applies to it. Except as
-stated below, no right or license is granted, by implication, estoppel or
-otherwise.
+Copyright © 2026 Sangik Ghosh. All rights reserved.
 
+GitHub: https://github.com/SangikGhosh
 
-1. THE WORK
+## 1. Ownership and Reservation of Rights
 
-"The Work" means everything in this repository that is the original work of the
-copyright owner, in every version and in any form, including:
+Pane — New Tab (the "Software") is proprietary software owned by Sangik Ghosh (the "Copyright Owner").
 
-  a. the source code of the Pane Chrome extension: its TypeScript and React
-     components, state stores, board layout engine, widgets, clock faces,
-     Liquid Glass–inspired material and other styles, and its page scripts;
-  b. the extension manifest, build and test configuration, and the
-     scripts/generate-assets.py asset generator;
-  c. the bundled wallpapers, their thumbnails and the extension icons in
-     public/, which that generator produces;
-  d. the design: the visual design, layouts, colour presets, motion and
-     interaction behaviour, user interface text and the overall look and feel;
-  e. the documentation, including the README and the docs/ folder; and
-  f. any build of the above, such as the contents of a dist/ folder or a
-     packaged extension.
+All intellectual property rights in the Software, including its original source code, architecture, algorithms, visual designs, user interfaces, layouts, animations, graphics, icons, wallpapers, documentation, configuration files, and compiled distributions, are reserved by the Copyright Owner to the extent protected by applicable law.
 
-The Work does not include the third-party components described in section 5.
+The public availability of this repository does not constitute a dedication to the public domain or the granting of an open-source license.
 
+Except as expressly permitted by this License, no rights or licenses are granted, whether expressly, implicitly, or otherwise.
 
-2. WHAT YOU MAY DO
+## 2. Limited Permitted Use
 
-Subject to this license, you may:
+Subject to the terms of this License, you are granted a limited, non-exclusive, non-transferable, non-sublicensable license to:
 
-  a. view and read the Work on GitHub, and use GitHub's own features with it
-     (such as viewing and forking) to the extent GitHub's Terms of Service
-     grant other users that right for public repositories (see section 4);
-  b. download or clone the Work, build it as the README describes, and load
-     the unmodified build into your own browser, solely for your personal,
-     private, non-commercial use or evaluation on devices you own or control;
-     and
-  c. quote short excerpts of the Work for commentary, criticism, review,
-     teaching or research, with credit to the copyright owner and a link to
-     this repository, to the extent applicable law allows without permission.
+- View and inspect the Software for informational and educational purposes.
+- Download or clone the Software solely for personal, private, non-commercial use or evaluation.
+- Build and run an unmodified version of the Software on devices you own or control.
+- Exercise the rights expressly granted under GitHub's applicable Terms of Service.
 
+No ownership or intellectual property rights are transferred under this License.
 
-3. WHAT YOU MAY NOT DO
+## 3. Restrictions
 
-Without the copyright owner's prior written permission, you may not, in whole
-or in part:
+Without the prior written permission of the Copyright Owner, you may not:
 
-  a. copy, reproduce or mirror the Work, except as section 2 allows;
-  b. modify, adapt, translate or create derivative works of the Work, including
-     rebranded versions, extensions or apps based on its code or design;
-  c. distribute, publish, republish, sublicense, sell, rent, lend or otherwise
-     make the Work or any build of it available to anyone else, including by
-     uploading it to the Chrome Web Store or any other extension store,
-     package registry or download site;
-  d. use the Work, or any part of it, for any commercial purpose, including in
-     a paid product or service, for internal business use, for advertising, or
-     for client work;
-  e. reuse the Work's code, wallpapers, icons, design or documentation in
-     another project, whether open source or not;
-  f. use the Work, or any part of it, to train, fine-tune or evaluate machine
-     learning or artificial intelligence models, or to build datasets for them;
-  g. remove, alter or obscure this license or any copyright notice in the Work;
-     or
-  h. use the name "Pane", the Pane icons or the copyright owner's name in a
-     way that suggests endorsement by, or association with, the copyright
-     owner.
+a. Copy, reproduce, duplicate, or mirror the Software, except as expressly permitted under Section 2.
 
+b. Modify, adapt, translate, transform, or create derivative works based on the Software.
 
-4. GITHUB
+c. Distribute, redistribute, publish, republish, sublicense, sell, rent, lease, or otherwise make the Software available to third parties.
 
-Because this repository is public on GitHub, GitHub's Terms of Service give
-GitHub users certain rights to view and fork it through GitHub's features. This
-license does not restrict those rights. A fork made that way remains subject to
-every other term of this license: forking grants no right to modify, use,
-distribute or republish the Work beyond what section 2 allows.
+d. Use the Software, in whole or in part, for commercial, organizational, professional, or revenue-generating purposes.
 
+e. Incorporate or reuse any protected portion of the Software, including its source code, visual assets, designs, or documentation, in another project, product, or service.
 
-5. THIRD-PARTY COMPONENTS
+f. Publish or distribute the Software, including modified or rebranded versions, through the Chrome Web Store, other extension marketplaces, software repositories, package registries, or distribution platforms.
 
-The Work depends on software and fonts owned by others. They are not part of
-the Work, they are not included in this repository, and this license does not
-apply to them or restrict any right their own licenses grant. Each is
-installed from npm and remains under its own license, including:
+g. Use the Software or its protected contents to create datasets or to train, fine-tune, develop, or evaluate artificial intelligence or machine learning systems, except where otherwise authorized by applicable law or binding platform terms.
 
-  - React and React DOM, motion, Zustand, dnd-kit, Tailwind CSS, Vite and
-    Vitest — MIT License
-  - Lucide icons (lucide-react) — ISC License
-  - TypeScript — Apache License 2.0
-  - Inter, Fraunces, JetBrains Mono, Manrope, Outfit, Space Grotesk and
-    Bebas Neue, through Fontsource — SIL Open Font License 1.1
+h. Remove, modify, conceal, or misrepresent any copyright notice, ownership attribution, license notice, or proprietary designation.
 
-A build of the Work bundles some of these components; their licenses and
-notices still apply to them there.
+i. Falsely claim ownership, authorship, affiliation, sponsorship, or endorsement relating to the Software.
 
-The Work can connect to third-party services, such as Unsplash, Pexels,
-Open-Meteo, Google Calendar and websites' icons, using the user's own keys and
-accounts. Content and data from those services belong to their owners and are
-governed by those services' own terms, not by this license.
+These restrictions apply to the original Software and any unauthorized copies or derivative works thereof, subject to applicable law.
 
-Other names and trademarks mentioned in the Work, such as Chrome, Google,
-Material Design, YouTube, Apple, SF Pro, Liquid Glass, Spotify, Unsplash and
-Pexels, belong to their respective owners.
-The Work is not affiliated with or endorsed by any of them.
+## 4. Public Repository and GitHub
 
+This repository is publicly accessible for visibility, transparency, and demonstration purposes.
 
-6. CONTRIBUTIONS
+The Software is not open source, and public accessibility does not grant unrestricted permission to use, reproduce, modify, or distribute it.
 
-This repository does not accept outside contributions: its issues, discussions,
-wiki and pull requests are closed to anyone but the copyright owner, and no
-contribution is accepted under any open-source terms. If you nonetheless send a
-suggestion, patch or other material by any means, you grant the copyright owner a perpetual, worldwide, irrevocable, royalty-free
-license to use, modify and incorporate it into the Work, and you confirm that
-you have the right to grant that license. Submitting it gives you no rights in
-the Work.
+Nothing in this License restricts rights expressly granted under GitHub's applicable Terms of Service.
 
+Any fork created through GitHub's functionality remains subject to this License to the extent consistent with those Terms of Service. Forking does not independently grant permission to modify, commercially exploit, or redistribute the Software outside the rights provided by GitHub or applicable law.
 
-7. PERMISSIONS
+## 5. Third-Party Software and Assets
 
-To ask for any use not allowed above, contact the copyright owner through
-https://github.com/SangikGhosh. Permission is valid only if given in writing
-by the copyright owner.
+The Software may incorporate, depend upon, or interact with third-party libraries, frameworks, fonts, services, APIs, trademarks, and other resources.
 
+Such third-party materials remain the property of their respective owners and are governed by their respective licenses and terms of use.
 
-8. TERMINATION
+This License applies exclusively to materials for which the Copyright Owner holds the relevant intellectual property rights. It does not supersede, restrict, or otherwise modify rights granted under applicable third-party licenses.
 
-Any use of the Work that breaks this license ends your rights under section 2
-automatically. You must then stop using the Work and delete every copy and
-build of it in your possession, except where GitHub's Terms of Service or
-applicable law require otherwise.
+All required third-party copyright notices, license terms, and attribution requirements must be preserved.
 
+References to third-party products, services, or trademarks do not imply affiliation, sponsorship, or endorsement.
 
-9. NO WARRANTY
+## 6. Contributions
 
-THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+This project is privately maintained and does not accept unsolicited external contributions.
 
+No individual or organization is authorized to contribute modifications directly to the original repository without the explicit permission of the Copyright Owner.
 
-10. LIMITATION OF LIABILITY
+The submission of suggestions, feedback, or proposed modifications does not grant the submitting party any ownership, licensing, or distribution rights in the Software.
 
-TO THE FULLEST EXTENT PERMITTED BY LAW, IN NO EVENT SHALL THE COPYRIGHT OWNER
-BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
-CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-WORK OR THE USE OF OR OTHER DEALINGS IN THE WORK, INCLUDING ANY LOSS OF DATA
-STORED BY THE EXTENSION.
+Any accepted contribution shall be governed by a separate agreement where necessary.
 
+## 7. Permissions and Licensing Requests
 
-11. GENERAL
+Any use of the Software beyond the permissions expressly granted under this License requires prior written authorization from the Copyright Owner.
 
-Nothing in this license limits any right you have under applicable law that
-cannot be limited by agreement, such as fair use or fair dealing. If any part
-of this license is held unenforceable, the rest remains in effect. The
-copyright owner may change this license for future versions of the Work; the
-version in this repository's main branch applies to the Work as published
-there.
+Permission requests may be submitted through:
+
+https://github.com/SangikGhosh
+
+Permission shall be considered valid only when expressly granted in writing by the Copyright Owner.
+
+## 8. Termination
+
+Any violation of this License automatically terminates the permissions granted to the violating party, to the extent permitted by applicable law.
+
+Upon termination, the violating party must immediately cease all unauthorized use, reproduction, modification, and distribution of the Software and delete all copies under their possession or control, except where retention is authorized or required by applicable law or binding platform terms.
+
+Termination does not waive any rights or remedies available to the Copyright Owner.
+
+## 9. Disclaimer of Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, RELIABILITY, SECURITY, AND NON-INFRINGEMENT.
+
+THE COPYRIGHT OWNER DOES NOT WARRANT THAT THE SOFTWARE WILL OPERATE WITHOUT INTERRUPTION, ERRORS, DEFECTS, OR LOSS OF DATA.
+
+USE OF THE SOFTWARE IS AT THE USER'S OWN RISK.
+
+## 10. Limitation of Liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE COPYRIGHT OWNER BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES, INCLUDING LOSS OF DATA, PROFITS, BUSINESS OPPORTUNITIES, OR OTHER LOSSES ARISING FROM THE USE OF, INABILITY TO USE, OR OTHER DEALINGS IN THE SOFTWARE, WHETHER ARISING IN CONTRACT, TORT, OR OTHERWISE.
+
+## 11. Severability and Applicable Law
+
+If any provision of this License is determined to be invalid, unlawful, or unenforceable, the remaining provisions shall continue in full force and effect.
+
+Nothing in this License shall restrict any statutory rights or exceptions that cannot lawfully be excluded or restricted, including applicable fair use and fair dealing provisions.
+
+## 12. License Amendments
+
+The Copyright Owner reserves the right to modify, replace, or update this License for future versions of the Software.
+
+Unless otherwise expressly agreed, each version of the Software shall remain subject to the license terms under which that version was made available.
+
+---
+
+Copyright © 2026 Sangik Ghosh.
+
+ALL RIGHTS RESERVED.
