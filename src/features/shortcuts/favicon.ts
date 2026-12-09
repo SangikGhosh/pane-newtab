@@ -71,9 +71,9 @@ async function manifestIcons(href: string, signal: AbortSignal): Promise<Declare
   }
 }
 
-/** Reads the page and its manifest for the largest icon. Needs host access, so it is skipped without it. */
-async function siteIcon(pageUrl: string): Promise<{ icon: ShortcutIcon; size: number } | null> {
-  if (!isExtension || !(await chrome.permissions.contains({ origins: [`${new URL(pageUrl).origin}/*`] }))) return null
+/** Every icon the page and its manifest declare, with its real size. Needs host access, so it is skipped without it. */
+async function declaredIcons(pageUrl: string): Promise<Declared[]> {
+  if (!isExtension || !(await chrome.permissions.contains({ origins: [`${new URL(pageUrl).origin}/*`] }))) return []
   try {
     const signal = AbortSignal.timeout(4000)
     const res = await fetch(pageUrl, { signal })
@@ -96,17 +96,25 @@ async function siteIcon(pageUrl: string): Promise<{ icon: ShortcutIcon; size: nu
         return probe ? { ...d, size: Math.max(d.size, probe.width) } : null
       }),
     )
-    const best = probed.reduce<Declared | null>((a, b) => (b && (!a || b.size > a.size) ? b : a), null)
-    if (!best) return null
-    return { icon: best.touch ? { kind: 'touch', src: best.src } : { kind: 'favicon', src: best.src }, size: best.size }
+    return probed.filter((d): d is Declared => d !== null).sort((a, b) => b.size - a.size)
   } catch {
-    return null
+    return []
   }
 }
 
+/** The largest icon the site declares. */
+async function siteIcon(pageUrl: string): Promise<{ icon: ShortcutIcon; size: number } | null> {
+  const [best] = await declaredIcons(pageUrl)
+  if (!best) return null
+  return { icon: best.touch ? { kind: 'touch', src: best.src } : { kind: 'favicon', src: best.src }, size: best.size }
+}
+
+const googleSrc = (pageUrl: string) =>
+  `https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=${encodeURIComponent(new URL(pageUrl).origin)}`
+
 /** Google's favicon service; with fallback_opts it answers with the largest size it holds. */
 async function googleIcon(pageUrl: string): Promise<ShortcutIcon | null> {
-  const src = `https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=${encodeURIComponent(new URL(pageUrl).origin)}`
+  const src = googleSrc(pageUrl)
   const probe = await probeImage(src)
   return probe && probe.width >= HD_MIN ? { kind: 'favicon', src } : null
 }
@@ -127,11 +135,55 @@ export async function resolveIcon(pageUrl: string): Promise<ShortcutIcon> {
   return { kind: 'monogram', checkedAt }
 }
 
+/** Smallest square image also offered full-bleed, filling the tile instead of sitting on its plate. */
+const FULL_MIN = 96
+
+/**
+ * Every icon found for the site, as the board would draw it, roughly best first and ending with the
+ * monogram, for the shortcut editor to offer. A large square image comes both as a logo on the plate
+ * and full-bleed.
+ */
+export async function iconCandidates(pageUrl: string): Promise<ShortcutIcon[]> {
+  const origin = new URL(pageUrl).origin
+  const touchSrcs = [`${origin}/apple-touch-icon.png`, `${origin}/apple-touch-icon-precomposed.png`]
+  const icoSrc = `${origin}/favicon.ico`
+  const [touches, declared, google, ico, cached] = await Promise.all([
+    Promise.all(touchSrcs.map((src) => probeImage(src))),
+    declaredIcons(pageUrl),
+    probeImage(googleSrc(pageUrl)),
+    probeImage(icoSrc),
+    hasChromeFavicon(pageUrl),
+  ])
+  const list: ShortcutIcon[] = []
+  const add = (icon: ShortcutIcon) => !list.some((other) => sameIcon(other, icon)) && list.push(icon)
+  const image = (src: string, size: { width: number; height: number }, touch = false) => {
+    if (!touch) add({ kind: 'favicon', src })
+    if (touch || (size.width >= FULL_MIN && size.width === size.height)) add({ kind: 'touch', src })
+  }
+
+  touches.forEach((probe, i) => probe && image(touchSrcs[i]!, probe, true))
+  for (const d of declared) image(d.src, { width: d.size, height: d.size }, d.touch)
+  if (google && google.width >= HD_MIN) image(googleSrc(pageUrl), google)
+  if (cached) add({ kind: 'chrome' })
+  if (ico) add({ kind: 'favicon', src: icoSrc })
+  add({ kind: 'monogram' })
+  return list
+}
+
+/** The same image drawn the same way, whatever else is recorded with it. */
+export function sameIcon(a: ShortcutIcon | undefined, b: ShortcutIcon | undefined): boolean {
+  if (!a || !b || a.kind !== b.kind) return false
+  if (a.kind === 'touch' || a.kind === 'favicon') return a.src === (b as typeof a).src
+  if (a.kind === 'custom') return a.assetId === (b as typeof a).assetId
+  return true
+}
+
 const RECHECK_MS = 3 * 24 * 60 * 60 * 1000
 
-/** Low-resolution results (and icons saved before checkedAt existed) are looked up again every few days. */
+/** Low-resolution results (and icons saved before checkedAt existed) are looked up again every few days, unless the user chose them. */
 export function needsResolve(icon: ShortcutIcon | undefined): boolean {
   if (!icon) return true
+  if (icon.picked) return false
   const lowRes = icon.kind === 'monogram' || icon.kind === 'chrome' || (icon.kind === 'favicon' && icon.src.endsWith('/favicon.ico'))
   return lowRes && Date.now() - (icon.checkedAt ?? 0) > RECHECK_MS
 }

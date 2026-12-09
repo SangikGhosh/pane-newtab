@@ -2,8 +2,8 @@ import { create } from 'zustand'
 import { uid } from '../lib/env'
 import { normalizeUrl } from '../lib/url'
 
-export type ShortcutIcon =
-  /** Remote apple-touch-icon: high resolution, drawn full-bleed. */
+export type ShortcutIcon = (
+  /** Remote apple-touch-icon, or another large square image: drawn full-bleed. */
   | { kind: 'touch'; src: string }
   /** Remote favicon file, drawn inset on the plate. checkedAt marks a low-resolution favicon.ico. */
   | { kind: 'favicon'; src: string; checkedAt?: number }
@@ -13,6 +13,10 @@ export type ShortcutIcon =
   | { kind: 'custom'; assetId: string }
   /** No icon found; checkedAt lets it look again later (e.g. once Chrome has cached a favicon). */
   | { kind: 'monogram'; checkedAt?: number }
+) & {
+  /** Chosen in the shortcut editor: a later lookup never replaces it. */
+  picked?: boolean
+}
 
 export interface Shortcut {
   id: string

@@ -9,7 +9,7 @@ import { useShortcuts, type ShortcutIcon } from '../../state/shortcuts'
 import { toast, useUI } from '../../state/ui'
 import { Dialog } from '../../ui/Dialog'
 import { removeShortcut } from './actions'
-import { resolveIcon } from './favicon'
+import { iconCandidates, resolveIcon, sameIcon } from './favicon'
 import { ShortcutIconView } from './ShortcutIconView'
 
 export default function ShortcutEditor() {
@@ -18,6 +18,14 @@ export default function ShortcutEditor() {
 }
 
 const originOf = (url: string | null) => (url ? new URL(url).origin : null)
+
+const CHOICE_LABELS: Record<ShortcutIcon['kind'], string> = {
+  touch: 'Full icon',
+  favicon: 'Logo',
+  chrome: 'Browser’s icon',
+  custom: 'Your image',
+  monogram: 'Letter',
+}
 
 function EditorDialog() {
   const editor = useUI((s) => s.editor)
@@ -32,6 +40,9 @@ function EditorDialog() {
   const [icon, setIcon] = useState<ShortcutIcon | undefined>(existing?.icon)
   const [iconOrigin, setIconOrigin] = useState(originOf(existing?.url ?? null))
   const [error, setError] = useState<string | null>(null)
+  const [choices, setChoices] = useState<{ origin: string; icons: ShortcutIcon[] } | null>(null)
+  // An uploaded image stays on offer after another icon is chosen.
+  const [uploaded, setUploaded] = useState(existing?.icon?.kind === 'custom' ? existing.icon : undefined)
 
   const normalized = normalizeUrl(url)
   const origin = originOf(normalized)
@@ -55,12 +66,35 @@ function EditorDialog() {
     }
   }, [origin, iconOrigin, icon?.kind, normalized])
 
+  // Every icon the site offers, for the user to choose from.
+  useEffect(() => {
+    if (!origin) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void iconCandidates(normalized!).then((icons) => !cancelled && setChoices({ origin, icons }))
+    }, 350)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+    // Only a new site needs a new list, not each keystroke in its path.
+  }, [origin])
+
+  const shownIcon = origin === iconOrigin || icon?.kind === 'custom' ? icon : undefined
+  const offered = choices?.origin === origin ? choices.icons : null
+  // In a fixed order, so choosing one doesn't move it; the saved icon leads when the site no longer offers it.
+  const saved = existing && originOf(existing.url) === origin ? existing.icon : undefined
+  const listed = offered && [saved, uploaded, ...offered].filter((c, i, all): c is ShortcutIcon => !!c && all.findIndex((o) => sameIcon(o, c)) === i)
+  const options = listed && shownIcon && !listed.some((c) => sameIcon(c, shownIcon)) ? [shownIcon, ...listed] : listed
+
   const uploadIcon = async (file: File | undefined) => {
     if (!file) return
     try {
       const assetId = uid()
       await assetPut('icons', assetId, await prepareIcon(file))
       setIcon({ kind: 'custom', assetId })
+      setUploaded({ kind: 'custom', assetId })
+      setIconOrigin(origin)
     } catch (e) {
       toast(e instanceof Error ? e.message : 'That image couldn’t be used.', { tone: 'error' })
     }
@@ -88,7 +122,7 @@ function EditorDialog() {
         <div className="flex flex-col items-center gap-3">
           <div style={{ '--icon-size': '68px', '--plate-opacity': '0.9' } as React.CSSProperties}>
             {normalized ? (
-              <ShortcutIconView shortcut={{ url: normalized, title: title || suggestedTitle, icon: origin === iconOrigin || icon?.kind === 'custom' ? icon : undefined }} persist={false} />
+              <ShortcutIconView shortcut={{ url: normalized, title: title || suggestedTitle, icon: shownIcon }} persist={false} />
             ) : (
               <span className="tile-icon squircle plate-adaptive" />
             )}
@@ -96,23 +130,31 @@ function EditorDialog() {
           <h2 id={titleId} className="text-[15px] font-semibold tracking-[-0.01em]">
             {existing ? 'Edit Shortcut' : 'Add Shortcut'}
           </h2>
-          <div className="flex gap-1.5">
-            <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
-              Choose Icon…
-            </button>
-            {icon?.kind === 'custom' && (
-              <button
-                type="button"
-                className="btn btn-quiet"
-                onClick={() => {
-                  setIcon(undefined)
-                  setIconOrigin(null)
-                }}
-              >
-                Use Site Icon
-              </button>
-            )}
-          </div>
+          {normalized && (
+            <div className="icon-choices" role="group" aria-label="Icons found for this site" aria-busy={!options}>
+              {options
+                ? options.map((choice, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="icon-choice"
+                      title={CHOICE_LABELS[choice.kind]}
+                      aria-label={CHOICE_LABELS[choice.kind]}
+                      aria-pressed={sameIcon(choice, shownIcon)}
+                      onClick={() => {
+                        setIcon(choice.kind === 'custom' ? choice : { ...choice, picked: true })
+                        setIconOrigin(origin)
+                      }}
+                    >
+                      <ShortcutIconView shortcut={{ url: normalized, title: title || suggestedTitle, icon: choice }} persist={false} />
+                    </button>
+                  ))
+                : Array.from({ length: 4 }, (_, i) => <span key={i} className="icon-choice-placeholder squircle" />)}
+            </div>
+          )}
+          <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
+            Choose Icon…
+          </button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void uploadIcon(e.target.files?.[0])} />
         </div>
 
